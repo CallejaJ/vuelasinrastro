@@ -60,3 +60,13 @@ export interface QuotaStatus {
   /** Searches left according to SerpApi, or null when it could not be read. */
   providerRemaining: number | null;
 }
+
+/** City or airport suggested while typing an origin or destination. */
+export interface Place {
+  code: Iata;
+  name: string;
+  type: "city" | "airport";
+  /** City of an airport; null for cities. */
+  city: string | null;
+  country: string | null;
+}
