@@ -12,6 +12,8 @@ import type { RuleDraft } from "./RuleForm";
 export default function SearchPanel({ onCreateRule }: { onCreateRule: (draft: RuleDraft) => void }) {
   const { t } = useLang();
   const [state, action, pending] = useActionState<SearchState, FormData>(searchAction, { status: "idle" });
+  const [exactDay, setExactDay] = useState(false);
+  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <section className="panel">
@@ -26,7 +28,11 @@ export default function SearchPanel({ onCreateRule }: { onCreateRule: (draft: Ru
             <AirportInput name="destination" />
           </Field>
           <Field label={t("departure")}>
-            <input type="text" name="departure" required placeholder={t("departurePlaceholder")} />
+            {exactDay ? (
+              <input key="day" type="date" name="departure" required min={today} defaultValue={today} />
+            ) : (
+              <input key="month" type="month" name="departure" required min={today.slice(0, 7)} defaultValue={today.slice(0, 7)} />
+            )}
           </Field>
         </div>
         <div className="switch-row">
@@ -35,6 +41,9 @@ export default function SearchPanel({ onCreateRule }: { onCreateRule: (draft: Ru
           </label>
           <label className="switch">
             <input type="checkbox" name="directOnly" /> {t("directOnly")}
+          </label>
+          <label className="switch">
+            <input type="checkbox" checked={exactDay} onChange={(e) => setExactDay(e.target.checked)} /> {t("exactDay")}
           </label>
         </div>
         <div className="actions">
