@@ -67,7 +67,7 @@ A **GitHub Actions** workflow (`.github/workflows/crawl.yml`) runs every four ho
 |---|---|
 | **Dashboard (`app/`, `components/`)** | Search form, "Verify price" button, quota card and rule management, rendered by Next.js. |
 | **Server Actions (`app/actions.ts`)** | Run every provider call on the server, so the browser never contacts a fare source. |
-| **Basic Auth Proxy (`proxy.ts`)** | Protects the whole dashboard with `DASHBOARD_USER` and `DASHBOARD_PASSWORD`. |
+| **Session Proxy (`proxy.ts`, `lib/auth/`)** | Requires a signed session cookie for every API route and server action; without it the page shows a blurred dashboard with sample data under a login form. |
 | **Domain Logic (`lib/domain/`)** | Framework-free rule matching, query expansion and quota decisions. |
 | **Providers (`lib/providers/`)** | Travelpayouts and SerpApi HTTP clients. |
 | **Database (`lib/db/`)** | Neon Postgres for price history, provider cache, rules, checks and quota usage. |
@@ -79,7 +79,7 @@ A **GitHub Actions** workflow (`.github/workflows/crawl.yml`) runs every four ho
 - **Frontend**: Next.js 16.5 (App Router), React 19.3, Motion 12, global CSS with design tokens
 - **Backend/API**: Next.js Server Actions, Node.js 24, Zod 4 for environment validation
 - **Storage**: Neon Postgres via `postgres` 4.3, idempotent SQL schema in `lib/db/schema.sql`
-- **Authentication**: HTTP basic auth in the Next.js proxy, with `noindex` metadata and `robots.ts`
+- **Authentication**: login form with an HMAC-signed, `httpOnly` session cookie checked in the Next.js proxy, with `noindex` metadata and `robots.ts`
 - **External Services**: Travelpayouts Data API, SerpApi Google Flights, Telegram Bot API
 - **Testing**: Jest 30 with `ts-jest`
 - **Deployment**: Vercel (dashboard), GitHub Actions (crawler and tests)
@@ -92,7 +92,7 @@ A **GitHub Actions** workflow (`.github/workflows/crawl.yml`) runs every four ho
 4. **Telegram alerts** — the crawler messages the user when a rule's price ceiling is met, marking each fare as verified or not.
 5. **Rules from results** — any search result can become an alert rule with its route and price prefilled.
 6. **Zero running cost** — every service used runs on a free tier.
-7. **Private by default** — password-protected dashboard that search engines are told not to index.
+7. **Private by default** — the dashboard stays blurred behind a login form, never renders real data without a session, and is not indexed by search engines.
 
 ## Testing Strategy
 
