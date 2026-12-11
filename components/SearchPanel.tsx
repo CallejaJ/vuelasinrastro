@@ -117,7 +117,6 @@ function Results({
             <th>{t("colDate")}</th>
             <th>{t("colAirline")}</th>
             <th>{t("colStops")}</th>
-            <th />
           </tr>
         </thead>
         <tbody>
@@ -150,44 +149,52 @@ function ResultRow({ offer, onCreateRule }: { offer: Offer; onCreateRule: (o: Of
 
   const verify = () => startTransition(async () => setVerification(await verifyAction(offer)));
 
+  // Two rows per fare: the data, then a full-width line of actions, so long names never push
+  // the buttons out of the card.
   return (
-    <tr>
-      <td className="price">{offer.priceEur} €</td>
-      <td>
-        <DestinationCell offer={offer} />
-      </td>
-      <td className="nowrap">
-        {offer.departDate}
-        {offer.returnDate && <span className="muted"> ↩ {offer.returnDate}</span>}
-        {offer.seenOn && <span className="seen">{t("seenAgo", daysSince(offer.seenOn, new Date()))}</span>}
-      </td>
-      <td>
-        {offer.airlineName ?? offer.airline ?? "—"}
-        {offer.airlineName && <span className="airline-code">{offer.airline}</span>}
-      </td>
-      <td>{offer.transfers ?? "—"}</td>
-      <td>
-        <div className="row-actions">
-          {offer.bookingUrl && (
-            <a href={offer.bookingUrl} target="_blank" rel="noopener noreferrer">
-              Aviasales
-            </a>
-          )}
-          <button
-            type="button"
-            className="secondary compact"
-            onClick={verify}
-            disabled={pending || verification?.status === "verified"}
-          >
-            {pending ? t("verifying") : t("verifyPrice")}
-          </button>
-          <button type="button" className="secondary compact" onClick={() => onCreateRule(offer)}>
-            {t("createAlert")}
-          </button>
-        </div>
-        {verification && <VerificationNote result={verification} cachedPrice={offer.priceEur} />}
-      </td>
-    </tr>
+    <>
+      <tr className="result-row">
+        <td className="price">{offer.priceEur} €</td>
+        <td>
+          <DestinationCell offer={offer} />
+        </td>
+        <td className="nowrap">
+          {offer.departDate}
+          {offer.returnDate && <span className="muted"> ↩ {offer.returnDate}</span>}
+          {offer.seenOn && <span className="seen">{t("seenAgo", daysSince(offer.seenOn, new Date()))}</span>}
+        </td>
+        <td>
+          {offer.airlineName ?? offer.airline ?? "—"}
+          {offer.airlineName && <span className="airline-code">{offer.airline}</span>}
+        </td>
+        <td className="stops" data-label={t("colStops")}>
+          {offer.transfers ?? "—"}
+        </td>
+      </tr>
+      <tr className="result-actions">
+        <td colSpan={5}>
+          <div className="row-actions">
+            {offer.bookingUrl && (
+              <a href={offer.bookingUrl} target="_blank" rel="noopener noreferrer">
+                Aviasales
+              </a>
+            )}
+            <button
+              type="button"
+              className="secondary compact"
+              onClick={verify}
+              disabled={pending || verification?.status === "verified"}
+            >
+              {pending ? t("verifying") : t("verifyPrice")}
+            </button>
+            <button type="button" className="secondary compact" onClick={() => onCreateRule(offer)}>
+              {t("createAlert")}
+            </button>
+          </div>
+          {verification && <VerificationNote result={verification} cachedPrice={offer.priceEur} />}
+        </td>
+      </tr>
+    </>
   );
 }
 
@@ -239,7 +246,7 @@ function DestinationCell({ offer }: { offer: Offer }) {
   const title = [place.airport ?? city, country].filter(Boolean).join(", ") + ` (${offer.destination})`;
   return (
     <span className="route-place" title={title}>
-      <span className="nowrap">
+      <span>
         <span className="muted">{offer.origin} →</span> {city}
         <span className="airline-code">{offer.destination}</span>
       </span>

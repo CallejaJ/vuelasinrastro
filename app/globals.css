@@ -918,7 +918,6 @@ button.compact {
 /* Search results */
 .results {
   margin-top: 20px;
-  overflow-x: auto;
 }
 
 .results-empty {
@@ -949,6 +948,24 @@ button.compact {
 
 .results-table td:last-child {
   padding-right: 0;
+}
+
+/* Each fare is a data row plus a full-width actions row underneath. The price column never shrinks. */
+.results-table .price {
+  width: 1%;
+}
+
+.results-table .result-actions td {
+  border-top: none;
+  padding-top: 0;
+}
+
+.results-table .result-actions .row-actions button {
+  white-space: nowrap;
+}
+
+.results-table .stops {
+  text-align: center;
 }
 
 .results-table .price {
@@ -1128,5 +1145,61 @@ button.compact {
   * {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* Narrow screens: each fare becomes a stacked card instead of table columns. */
+@media (max-width: 640px) {
+  .results-table thead {
+    display: none;
+  }
+
+  .results-table,
+  .results-table tbody {
+    display: block;
+  }
+
+  .results-table .result-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .results-table .result-row td {
+    border-top: none;
+    padding: 0;
+  }
+
+  .results-table .result-row .price {
+    font-size: 17px;
+  }
+
+  .results-table .result-row td:nth-child(n + 3) {
+    grid-column: 2;
+  }
+
+  .results-table .stops {
+    text-align: left;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .results-table .stops::before {
+    content: attr(data-label) ": ";
+  }
+
+  .results-table .result-actions {
+    display: block;
+  }
+
+  .results-table .result-actions td {
+    display: block;
+    padding: 8px 0 12px;
+  }
+
+  .results-table .result-actions .row-actions {
+    justify-content: flex-start;
   }
 }
