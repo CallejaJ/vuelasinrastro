@@ -17,8 +17,11 @@ const placeSchema = z.object({
   city_name: z.string().nullable().optional(),
 });
 
-/** Keeps cities and airports with a valid IATA code, in the provider's relevance order. */
-export function toPlaces(raw: unknown): Place[] {
+/**
+ * Keeps cities and airports with a valid IATA code, in the provider's relevance order,
+ * except that an exact code match (typing "MAD" finds Madrid) always comes first.
+ */
+export function toPlaces(raw: unknown, term = ""): Place[] {
   const parsed = z.array(z.unknown()).safeParse(raw);
   if (!parsed.success) return [];
   const places: Place[] = [];
@@ -34,7 +37,9 @@ export function toPlaces(raw: unknown): Place[] {
       country: p.data.country_name ?? null,
     });
   }
-  return places.slice(0, MAX_PLACES);
+  const code = term.trim().toUpperCase();
+  const ranked = [...places.filter((p) => p.code === code), ...places.filter((p) => p.code !== code)];
+  return ranked.slice(0, MAX_PLACES);
 }
 
 export async function searchPlaces(term: string, locale: "es" | "en"): Promise<Place[]> {
@@ -45,5 +50,5 @@ export async function searchPlaces(term: string, locale: "es" | "en"): Promise<P
   url.searchParams.append("types[]", "airport");
   const res = await fetch(url, { next: { revalidate: 86400 } });
   if (!res.ok) throw new Error(`Places autocomplete answered ${res.status}`);
-  return toPlaces(await res.json());
+  return toPlaces(await res.json(), term);
 }

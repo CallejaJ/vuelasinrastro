@@ -22,4 +22,15 @@ describe("toPlaces", () => {
     const many = Array.from({ length: 12 }, (_, i) => ({ type: "city", code: `A${String.fromCharCode(65 + i)}A`, name: `City ${i}` }));
     expect(toPlaces(many)).toHaveLength(8);
   });
+
+  it("puts an exact IATA code match first", () => {
+    const places = toPlaces(
+      [
+        { type: "city", code: "MED", name: "Medina" },
+        { type: "airport", code: "MAD", name: "Barajas", city_name: "Madrid" },
+      ],
+      "mad",
+    );
+    expect(places.map((p) => p.code)).toEqual(["MAD", "MED"]);
+  });
 });
