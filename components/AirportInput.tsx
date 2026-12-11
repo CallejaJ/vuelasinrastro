@@ -30,14 +30,12 @@ export default function AirportInput({
   const [places, setPlaces] = useState<Place[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const picked = useRef(false);
+  const typed = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (picked.current) {
-      picked.current = false;
-      return;
-    }
+    // Only search after the user types: a prefilled or picked value keeps the list closed.
+    if (!typed.current) return;
     const term = text.trim();
     if (term.length < 2) {
       setPlaces([]);
@@ -50,7 +48,7 @@ export default function AirportInput({
         const found: Place[] = res.ok ? await res.json() : [];
         setPlaces(found);
         setActive(found.length > 0 ? 0 : -1);
-        setOpen(true);
+        setOpen(document.activeElement === inputRef.current);
       } catch {
         // Aborted by a newer keystroke, or offline: keep the typed text.
       }
@@ -62,13 +60,14 @@ export default function AirportInput({
   }, [text, lang]);
 
   function onType(value: string) {
+    typed.current = true;
     setText(value);
     // A bare 3-letter code is accepted as typed; anything else needs a suggestion.
     setCode(/^[a-z]{3}$/i.test(value.trim()) ? value.trim().toUpperCase() : "");
   }
 
   function pick(p: Place) {
-    picked.current = true;
+    typed.current = false;
     setText(`${placeLabel(p)} (${p.code})`);
     setCode(p.code);
     setOpen(false);
@@ -113,7 +112,7 @@ export default function AirportInput({
         required={required}
         onChange={(e) => onType(e.target.value)}
         onKeyDown={onKeyDown}
-        onFocus={() => places.length > 0 && setOpen(true)}
+        onFocus={() => typed.current && places.length > 0 && setOpen(true)}
         onBlur={() => setOpen(false)}
       />
       <input type="hidden" name={name} value={code} />
@@ -136,8 +135,10 @@ export default function AirportInput({
                 }}
               >
                 <span className="combo-code">{p.code}</span>
-                <span className="combo-name">{placeLabel(p)}</span>
-                {p.country && <span className="combo-country">{p.country}</span>}
+                <span className="combo-place">
+                  <span className="combo-name">{placeLabel(p)}</span>
+                  {p.country && <span className="combo-country">{p.country}</span>}
+                </span>
               </li>
             ))
           )}
