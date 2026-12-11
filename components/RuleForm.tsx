@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { createRuleAction, type RuleFormState } from "@/app/actions";
 import { useLang } from "@/lib/i18n";
 import ActionErrorAlert from "./ActionErrorAlert";
+import AirportInput from "./AirportInput";
 import Field from "./Field";
 
 export interface RuleDraft {
@@ -35,10 +36,10 @@ export default function RuleForm({ draft }: { draft: RuleDraft }) {
       <form action={action}>
         <div className="field-pair">
           <Field label={t("origin")}>
-            <input type="text" name="origin" defaultValue={draft.origin} required maxLength={3} className="iata" />
+            <AirportInput name="origin" defaultCode={draft.origin} required />
           </Field>
           <Field label={t("destinationAny")}>
-            <input type="text" name="destination" defaultValue={draft.destination ?? ""} maxLength={3} className="iata" />
+            <AirportInput name="destination" defaultCode={draft.destination ?? ""} />
           </Field>
         </div>
         <div className="field-pair">

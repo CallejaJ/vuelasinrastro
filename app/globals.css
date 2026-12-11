@@ -657,8 +657,81 @@ label select {
   margin-top: 6px;
 }
 
-input.iata {
-  text-transform: uppercase;
+/* Airport combobox: suggestions float under the field. */
+.combo {
+  position: relative;
+  margin-top: 6px;
+}
+
+label .combo input {
+  margin-top: 0;
+}
+
+.combo input[aria-invalid="true"] {
+  border-color: var(--warn-border);
+}
+
+.combo-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--glass-shadow);
+}
+
+.combo-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.combo-list li.active {
+  background: var(--panel-2);
+}
+
+.combo-list .combo-empty {
+  color: var(--muted);
+  cursor: default;
+}
+
+.combo-code {
+  min-width: 3ch;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.combo-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.combo-country {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.combo-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--warn-text);
 }
 
 .stack {

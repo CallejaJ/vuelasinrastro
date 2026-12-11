@@ -5,6 +5,7 @@ import { searchAction, verifyAction, type ActionError, type SearchState } from "
 import type { Offer, Verification } from "@/lib/domain/types";
 import { useLang } from "@/lib/i18n";
 import ActionErrorAlert from "./ActionErrorAlert";
+import AirportInput from "./AirportInput";
 import Field from "./Field";
 import type { RuleDraft } from "./RuleForm";
 
@@ -19,10 +20,10 @@ export default function SearchPanel({ onCreateRule }: { onCreateRule: (draft: Ru
       <form action={action}>
         <div className="field-row">
           <Field label={t("origin")}>
-            <input type="text" name="origin" defaultValue="MAD" required maxLength={3} className="iata" />
+            <AirportInput name="origin" defaultCode="MAD" required />
           </Field>
           <Field label={t("destinationAny")}>
-            <input type="text" name="destination" maxLength={3} placeholder="BCN" className="iata" />
+            <AirportInput name="destination" />
           </Field>
           <Field label={t("departure")}>
             <input type="text" name="departure" required placeholder={t("departurePlaceholder")} />
