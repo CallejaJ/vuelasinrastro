@@ -58,3 +58,11 @@ CREATE TABLE IF NOT EXISTS serpapi_usage (
   used_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS serpapi_usage_used_at_idx ON serpapi_usage (used_at);
+
+-- Exact-day rules and the last price seen for each rule (added after the first release).
+ALTER TABLE alert_rules ADD COLUMN IF NOT EXISTS depart_date DATE;
+ALTER TABLE alert_rules ADD COLUMN IF NOT EXISTS last_price_eur NUMERIC(10, 2);
+ALTER TABLE alert_rules ADD COLUMN IF NOT EXISTS last_price_source TEXT CHECK (last_price_source IN ('travelpayouts', 'serpapi'));
+ALTER TABLE alert_rules ADD COLUMN IF NOT EXISTS last_price_at TIMESTAMPTZ;
+-- Day (Madrid time) of the last live SerpApi check, so an exact-day rule spends at most one a day.
+ALTER TABLE alert_rules ADD COLUMN IF NOT EXISTS last_live_check_on DATE;

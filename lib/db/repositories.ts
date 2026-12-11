@@ -1,4 +1,4 @@
-import type { AlertRule, NewAlertRule, Offer } from "@/lib/domain/types";
+import type { AlertRule, NewAlertRule, Offer, PriceSource } from "@/lib/domain/types";
 import { db, type Sql } from "./client";
 
 // ---------- Price history ----------
@@ -58,21 +58,35 @@ interface RuleRow {
   origin: string;
   destination: string | null;
   month: string | null;
+  depart_date: Date | string | null;
   max_price_eur: string;
   one_way: boolean;
   direct_only: boolean;
   active: boolean;
+  last_price_eur: string | null;
+  last_price_source: PriceSource | null;
+  last_price_at: Date | null;
+  last_live_check_on: Date | string | null;
 }
+
+/** postgres.js returns DATE columns as a Date at UTC midnight. */
+const toIsoDate = (d: Date | string | null): string | null => (d === null ? null : typeof d === "string" ? d.slice(0, 10) : d.toISOString().slice(0, 10));
 
 const toRule = (r: RuleRow): AlertRule => ({
   id: r.id,
   origin: r.origin,
   destination: r.destination,
   month: r.month,
+  departDate: toIsoDate(r.depart_date),
   maxPriceEur: Number(r.max_price_eur),
   oneWay: r.one_way,
   directOnly: r.direct_only,
   active: r.active,
+  lastPrice:
+    r.last_price_eur !== null && r.last_price_source && r.last_price_at
+      ? { priceEur: Number(r.last_price_eur), source: r.last_price_source, at: r.last_price_at.toISOString() }
+      : null,
+  lastLiveCheckOn: toIsoDate(r.last_live_check_on),
 });
 
 export async function listRules(onlyActive = false): Promise<AlertRule[]> {
@@ -84,8 +98,8 @@ export async function listRules(onlyActive = false): Promise<AlertRule[]> {
 
 export async function createRule(rule: NewAlertRule): Promise<void> {
   await db()`
-    INSERT INTO alert_rules (origin, destination, month, max_price_eur, one_way, direct_only)
-    VALUES (${rule.origin}, ${rule.destination}, ${rule.month}, ${rule.maxPriceEur}, ${rule.oneWay}, ${rule.directOnly})`;
+    INSERT INTO alert_rules (origin, destination, month, depart_date, max_price_eur, one_way, direct_only)
+    VALUES (${rule.origin}, ${rule.destination}, ${rule.month}, ${rule.departDate}, ${rule.maxPriceEur}, ${rule.oneWay}, ${rule.directOnly})`;
 }
 
 export async function setRuleActive(id: number, active: boolean): Promise<void> {
@@ -94,6 +108,16 @@ export async function setRuleActive(id: number, active: boolean): Promise<void> 
 
 export async function deleteRule(id: number): Promise<void> {
   await db()`DELETE FROM alert_rules WHERE id = ${id}`;
+}
+
+export async function setRuleLastPrice(id: number, priceEur: number, source: PriceSource): Promise<void> {
+  await db()`
+    UPDATE alert_rules SET last_price_eur = ${priceEur}, last_price_source = ${source}, last_price_at = now()
+    WHERE id = ${id}`;
+}
+
+export async function setRuleLiveCheckedOn(id: number, day: string): Promise<void> {
+  await db()`UPDATE alert_rules SET last_live_check_on = ${day} WHERE id = ${id}`;
 }
 
 // ---------- Handled offers ----------

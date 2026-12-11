@@ -44,18 +44,34 @@ export type Verification =
   | { status: "no_flights" }
   | { status: "quota_exhausted"; reason: QuotaBlockReason };
 
+export type PriceSource = "travelpayouts" | "serpapi";
+
+/** Cheapest fare the crawler last saw for a rule, matching or not. */
+export interface LastPrice {
+  priceEur: number;
+  source: PriceSource;
+  /** ISO timestamp. */
+  at: string;
+}
+
 export interface AlertRule {
   id: number;
   origin: Iata;
   destination: Iata | null;
+  /** Travel month; null with no departDate means the current and next month. */
   month: IsoMonth | null;
+  /** Exact travel day; when set, month is null. */
+  departDate: IsoDate | null;
   maxPriceEur: number;
   oneWay: boolean;
   directOnly: boolean;
   active: boolean;
+  lastPrice: LastPrice | null;
+  /** Day of the last live check (Madrid time), or null. */
+  lastLiveCheckOn: IsoDate | null;
 }
 
-export type NewAlertRule = Omit<AlertRule, "id" | "active">;
+export type NewAlertRule = Omit<AlertRule, "id" | "active" | "lastPrice" | "lastLiveCheckOn">;
 
 export interface QuotaStatus {
   usedToday: number;
