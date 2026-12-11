@@ -25,9 +25,14 @@ export interface Offer {
   departDate: IsoDate;
   returnDate?: IsoDate;
   priceEur: number;
+  /** IATA airline code, e.g. "V7". */
   airline?: string;
+  /** Airline name for display, e.g. "Volotea". */
+  airlineName?: string;
   transfers?: number;
   bookingUrl?: string;
+  /** Day the fare was found by an Aviasales user; cached fares can be a few days old. */
+  seenOn?: IsoDate;
 }
 
 /** Why a SerpApi search cannot be spent right now. */

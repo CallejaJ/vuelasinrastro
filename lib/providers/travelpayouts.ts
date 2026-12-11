@@ -3,6 +3,7 @@ import { env } from "@/lib/env";
 import type { FlightQuery, Offer } from "@/lib/domain/types";
 import { queryKey } from "@/lib/domain/rules";
 import { readCache, writeCache } from "@/lib/db/repositories";
+import { seenOnFromLink } from "@/lib/domain/freshness";
 
 /**
  * Travelpayouts Data API (Aviasales): fares other users found in the last 48 hours.
@@ -85,5 +86,6 @@ function toOffer(t: Ticket): Offer {
     airline: t.airline,
     transfers: t.transfers,
     bookingUrl: t.link ? `${BOOKING_BASE}${t.link}` : undefined,
+    seenOn: t.link ? seenOnFromLink(t.link) : undefined,
   };
 }
