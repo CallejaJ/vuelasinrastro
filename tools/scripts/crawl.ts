@@ -1,6 +1,6 @@
 // One crawler run: refresh fares, evaluate alert rules and send Telegram alerts.
 // Run with `npm run crawl`; GitHub Actions runs it on a schedule (.github/workflows/crawl.yml).
-import "dotenv/config";
+import "./loadEnv";
 import { runCrawl } from "@/lib/services/crawl";
 import { closeDb } from "@/lib/db/client";
 

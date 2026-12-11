@@ -1,5 +1,5 @@
 // Applies lib/db/schema.sql to DATABASE_URL. Run with `npm run db:migrate`; safe to repeat.
-import "dotenv/config";
+import "./loadEnv";
 import { readFile } from "node:fs/promises";
 import { closeDb, db } from "@/lib/db/client";
 
