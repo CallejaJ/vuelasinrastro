@@ -1,0 +1,62 @@
+/** IATA airport or city code in upper case, e.g. "MAD". */
+export type Iata = string;
+
+/** ISO date "YYYY-MM-DD". */
+export type IsoDate = string;
+
+/** ISO month "YYYY-MM". */
+export type IsoMonth = string;
+
+export interface FlightQuery {
+  origin: Iata;
+  /** No destination means "anywhere". */
+  destination?: Iata;
+  /** A single day or a whole month. */
+  departure: IsoDate | IsoMonth;
+  returnDate?: IsoDate;
+  oneWay: boolean;
+  directOnly: boolean;
+}
+
+/** Cached fare from a data source, not a live quote. */
+export interface Offer {
+  origin: Iata;
+  destination: Iata;
+  departDate: IsoDate;
+  returnDate?: IsoDate;
+  priceEur: number;
+  airline?: string;
+  transfers?: number;
+  bookingUrl?: string;
+}
+
+/** Why a SerpApi search cannot be spent right now. */
+export type QuotaBlockReason = "not_configured" | "monthly_cap" | "daily_cap" | "provider_empty" | "run_budget";
+
+/** Result of checking a fare live on Google Flights through SerpApi. */
+export type Verification =
+  | { status: "verified"; priceEur: number; airline?: string; url?: string }
+  | { status: "no_flights" }
+  | { status: "quota_exhausted"; reason: QuotaBlockReason };
+
+export interface AlertRule {
+  id: number;
+  origin: Iata;
+  destination: Iata | null;
+  month: IsoMonth | null;
+  maxPriceEur: number;
+  oneWay: boolean;
+  directOnly: boolean;
+  active: boolean;
+}
+
+export type NewAlertRule = Omit<AlertRule, "id" | "active">;
+
+export interface QuotaStatus {
+  usedToday: number;
+  dailyCap: number;
+  usedThisMonth: number;
+  monthlyCap: number;
+  /** Searches left according to SerpApi, or null when it could not be read. */
+  providerRemaining: number | null;
+}
