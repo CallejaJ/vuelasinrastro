@@ -365,6 +365,7 @@ label {
 input[type="text"],
 input[type="number"],
 input[type="email"],
+input[type="password"],
 select,
 textarea {
   width: 100%;
@@ -631,6 +632,56 @@ label select {
 .panel:focus-within {
   position: relative;
   z-index: 10;
+}
+
+/* Locked view: the real dashboard, blurred and inert, under the login card. */
+.locked-dashboard {
+  filter: blur(6px) saturate(0.8);
+  opacity: 0.7;
+  pointer-events: none;
+  user-select: none;
+}
+
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--glass-bg);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+  box-shadow: var(--glass-shadow);
+}
+
+.login-card form {
+  margin-top: 18px;
+  text-align: left;
+}
+
+.login-logo {
+  display: block;
+  margin: 0 auto 12px;
+  border-radius: 12px;
+}
+
+.login-error {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--error-bg);
+  color: var(--error-text);
+  font-size: 13px;
+}
+
+.logout-form {
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* How it works: fills the search column until there are results. */

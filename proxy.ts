@@ -1,26 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { SESSION_COOKIE, dashboardCredentials, isAuthenticated } from "@/lib/auth/session";
 
 /**
- * Basic auth for the whole dashboard. It is a personal app: without this,
- * anyone with the Vercel URL could spend the SerpApi quota.
+ * Guards everything that reads data or spends quota. The page itself renders for anyone,
+ * but without a session it shows a locked, sample-filled dashboard (see app/page.tsx).
+ * Server actions post to the page with a Next-Action header, so they are checked here too.
  */
-export function proxy(request: NextRequest) {
-  const user = process.env.DASHBOARD_USER;
-  const password = process.env.DASHBOARD_PASSWORD;
-  if (!user || !password) {
-    // Open locally without credentials; production refuses to serve until they are set.
-    if (process.env.NODE_ENV !== "production") return NextResponse.next();
+export async function proxy(request: NextRequest) {
+  if (!dashboardCredentials() && process.env.NODE_ENV === "production") {
     return new NextResponse("Set DASHBOARD_USER and DASHBOARD_PASSWORD", { status: 503 });
   }
 
-  const [scheme, encoded] = (request.headers.get("authorization") ?? "").split(" ");
-  if (scheme === "Basic" && encoded && atob(encoded) === `${user}:${password}`) {
-    return NextResponse.next();
+  const { pathname } = request.nextUrl;
+  if (pathname.startsWith("/api/auth/")) return NextResponse.next();
+
+  const needsSession = pathname.startsWith("/api/") || request.headers.has("next-action");
+  if (needsSession && !(await isAuthenticated(request.cookies.get(SESSION_COOKIE)?.value))) {
+    return new NextResponse("Authentication required", { status: 401 });
   }
-  return new NextResponse("Authentication required", {
-    status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="flight-tracker", charset="UTF-8"' },
-  });
+  return NextResponse.next();
 }
 
 // Public assets stay open: browsers fetch the manifest and icons without credentials.
