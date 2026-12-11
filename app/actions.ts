@@ -19,7 +19,16 @@ export type ActionError = { status: "error"; code: "invalid_input" | "provider_e
 export type SearchState =
   | { status: "idle" }
   | ActionError
-  | { status: "ok"; offers: Offer[]; oneWay: boolean; directOnly: boolean; exactDay: boolean; fromOtherMonths?: boolean };
+  | {
+      status: "ok";
+      offers: Offer[];
+      /** The searched month (YYYY-MM) or day (YYYY-MM-DD). */
+      searched: string;
+      oneWay: boolean;
+      directOnly: boolean;
+      exactDay: boolean;
+      fromOtherDates?: boolean;
+    };
 
 const searchSchema = z.object({
   origin: iata,
@@ -34,16 +43,19 @@ export async function searchAction(_prev: SearchState, form: FormData): Promise<
   if (!parsed.success) return invalid(parsed.error);
   try {
     const query = parsed.data;
-    const offers = await searchOffers(query);
-    const base = { status: "ok" as const, oneWay: query.oneWay, directOnly: query.directOnly, exactDay: query.departure.length === 10 };
+    const exactDay = query.departure.length === 10;
+    const base = { status: "ok" as const, searched: query.departure, oneWay: query.oneWay, directOnly: query.directOnly, exactDay };
+    // The provider can round a day to nearby dates: an exact-day search shows only that day.
+    const offers = (await searchOffers(query)).filter((o) => !exactDay || o.departDate === query.departure);
     if (offers.length > 0) return { ...base, offers };
-    // Cached data is sparse on small routes: look at the next months before giving up.
+    // Cached data is sparse on small routes: try the day's month, then the next months, and say so.
+    const months = [...(exactDay ? [query.departure.slice(0, 7)] : []), ...fallbackMonths(query.departure, new Date())];
     const nearby: Offer[] = [];
-    for (const month of fallbackMonths(query.departure, new Date())) {
+    for (const month of months) {
       nearby.push(...(await searchOffers({ ...query, departure: month })));
     }
     nearby.sort((x, y) => x.priceEur - y.priceEur);
-    return { ...base, offers: nearby, fromOtherMonths: nearby.length > 0 };
+    return { ...base, offers: nearby, fromOtherDates: nearby.length > 0 };
   } catch (err) {
     return providerError(err);
   }
