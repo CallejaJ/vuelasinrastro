@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { searchOffers, verifyOffer } from "@/lib/services/prices";
 import type { Offer, Verification } from "@/lib/domain/types";
+import { fallbackMonths } from "@/lib/domain/months";
 import { createRule, deleteRule, setRuleActive } from "@/lib/db/repositories";
 
 const iata = z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "3-letter IATA code");
@@ -18,7 +19,7 @@ export type ActionError = { status: "error"; code: "invalid_input" | "provider_e
 export type SearchState =
   | { status: "idle" }
   | ActionError
-  | { status: "ok"; offers: Offer[]; oneWay: boolean; directOnly: boolean };
+  | { status: "ok"; offers: Offer[]; oneWay: boolean; directOnly: boolean; fromOtherMonths?: boolean };
 
 const searchSchema = z.object({
   origin: iata,
@@ -32,8 +33,16 @@ export async function searchAction(_prev: SearchState, form: FormData): Promise<
   const parsed = searchSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return invalid(parsed.error);
   try {
-    const offers = await searchOffers(parsed.data);
-    return { status: "ok", offers, oneWay: parsed.data.oneWay, directOnly: parsed.data.directOnly };
+    const query = parsed.data;
+    const offers = await searchOffers(query);
+    if (offers.length > 0) return { status: "ok", offers, oneWay: query.oneWay, directOnly: query.directOnly };
+    // Cached data is sparse on small routes: look at the next months before giving up.
+    const nearby: Offer[] = [];
+    for (const month of fallbackMonths(query.departure, new Date())) {
+      nearby.push(...(await searchOffers({ ...query, departure: month })));
+    }
+    nearby.sort((x, y) => x.priceEur - y.priceEur);
+    return { status: "ok", offers: nearby, oneWay: query.oneWay, directOnly: query.directOnly, fromOtherMonths: nearby.length > 0 };
   } catch (err) {
     return providerError(err);
   }

@@ -57,6 +57,7 @@ export default function SearchPanel({ onCreateRule }: { onCreateRule: (draft: Ru
       {state.status === "ok" && (
         <Results
           offers={state.offers}
+          fromOtherMonths={state.fromOtherMonths ?? false}
           onCreateRule={(o) =>
             onCreateRule({
               origin: o.origin,
@@ -73,11 +74,20 @@ export default function SearchPanel({ onCreateRule }: { onCreateRule: (draft: Ru
   );
 }
 
-function Results({ offers, onCreateRule }: { offers: Offer[]; onCreateRule: (o: Offer) => void }) {
+function Results({
+  offers,
+  fromOtherMonths,
+  onCreateRule,
+}: {
+  offers: Offer[];
+  fromOtherMonths: boolean;
+  onCreateRule: (o: Offer) => void;
+}) {
   const { t } = useLang();
   if (offers.length === 0) return <p className="panel-sub results-empty">{t("noResults")}</p>;
   return (
     <div className="results">
+      {fromOtherMonths && <p className="panel-sub results-note">{t("otherMonths")}</p>}
       <table className="results-table">
         <thead>
           <tr>

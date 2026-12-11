@@ -9,3 +9,11 @@ export function upcomingMonths(today: Date, count: number): IsoMonth[] {
   }
   return months;
 }
+
+/** Months to try when a search finds nothing: the next few, without the one already searched. */
+export function fallbackMonths(departure: string, today: Date, count = 3): IsoMonth[] {
+  const searched = departure.slice(0, 7);
+  return upcomingMonths(today, count + 1)
+    .filter((m) => m !== searched)
+    .slice(0, count);
+}
