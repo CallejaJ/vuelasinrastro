@@ -1,6 +1,6 @@
 {
-  "name": "FlightTracker",
-  "short_name": "FlightTracker",
+  "name": "Vuela sin rastro",
+  "short_name": "Sin rastro",
   "description": "Personal dashboard for cheap flights across Europe.",
   "start_url": "/",
   "display": "standalone",

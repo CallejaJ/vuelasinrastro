@@ -1,4 +1,4 @@
-# FlightTracker
+# Vuela sin rastro
 
 <div align="center">
     <img src="https://img.shields.io/badge/Next.js-16.5-000000?style=for-the-badge&logo=nextdotjs" alt="Next.js" />
