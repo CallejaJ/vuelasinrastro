@@ -636,7 +636,8 @@ button.secondary:disabled {
 }
 
 /* Project: FlightTracker */
-input[type="month"] {
+input[type="month"],
+input[type="date"] {
   width: 100%;
   padding: 9px 10px;
   background: var(--panel-2);
@@ -648,13 +649,20 @@ input[type="month"] {
   color-scheme: dark;
 }
 
-html[data-theme="light"] input[type="month"] {
+html[data-theme="light"] input[type="month"],
+html[data-theme="light"] input[type="date"] {
   color-scheme: light;
 }
 
 label input,
 label select {
   margin-top: 6px;
+}
+
+/* Lift the panel being edited so its dropdown paints over the panels below. */
+.panel:focus-within {
+  position: relative;
+  z-index: 10;
 }
 
 /* Airport combobox: suggestions float under the field. */
