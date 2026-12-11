@@ -1,9 +1,9 @@
-import { cheapestPerDestinationAndDate, isWorthChecking, offerMatchesRule, queriesForRule } from "@/lib/domain/rules";
+import { cheapestPerDestinationAndDate, isWorthChecking, needsLiveCheck, offerFitsRule, offerMatchesRule, queriesForRule } from "@/lib/domain/rules";
 import type { AlertRule, Offer } from "@/lib/domain/types";
 
 const rule: AlertRule = {
-  id: 1, origin: "MAD", destination: null, month: "2027-03",
-  maxPriceEur: 40, oneWay: true, directOnly: false, active: true,
+  id: 1, origin: "MAD", destination: null, month: "2027-03", departDate: null,
+  maxPriceEur: 40, oneWay: true, directOnly: false, active: true, lastPrice: null, lastLiveCheckOn: null,
 };
 const offer: Offer = { origin: "MAD", destination: "LIS", departDate: "2027-03-14", priceEur: 35, transfers: 0 };
 
@@ -44,5 +44,25 @@ describe("cheapestPerDestinationAndDate", () => {
       offer, { ...offer, priceEur: 20 }, { ...offer, destination: "OPO", priceEur: 25 },
     ]);
     expect(result.map((o) => [o.destination, o.priceEur])).toEqual([["LIS", 20], ["OPO", 25]]);
+  });
+});
+
+describe("exact-day rules", () => {
+  const dayRule: AlertRule = { ...rule, destination: "NTE", month: null, departDate: "2027-02-21" };
+  const fare: Offer = { origin: "MAD", destination: "NTE", departDate: "2027-02-21", priceEur: 55 };
+
+  it("fit only that day, whatever the price, and query only that day", () => {
+    expect(offerFitsRule(dayRule, fare)).toBe(true);
+    expect(offerFitsRule(dayRule, { ...fare, departDate: "2027-02-22" })).toBe(false);
+    expect(offerMatchesRule(dayRule, fare)).toBe(false);
+    expect(queriesForRule(dayRule, new Date("2026-12-11T10:00:00Z")).map((q) => q.departure)).toEqual(["2027-02-21"]);
+  });
+
+  it("get one live check a day, only before the flight and with a destination", () => {
+    expect(needsLiveCheck(dayRule, "2026-12-11")).toBe(true);
+    expect(needsLiveCheck({ ...dayRule, lastLiveCheckOn: "2026-12-11" }, "2026-12-11")).toBe(false);
+    expect(needsLiveCheck(dayRule, "2027-02-22")).toBe(false);
+    expect(needsLiveCheck({ ...dayRule, destination: null }, "2026-12-11")).toBe(false);
+    expect(needsLiveCheck(rule, "2026-12-11")).toBe(false);
   });
 });

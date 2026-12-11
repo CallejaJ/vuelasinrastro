@@ -15,3 +15,8 @@ export function daysSince(day: IsoDate, today: Date): number {
   const end = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
   return Math.max(0, Math.round((end - start) / 86_400_000));
 }
+
+/** Calendar day in Madrid, where quotas and "once a day" limits are counted. */
+export function madridDay(now: Date): IsoDate {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(now);
+}

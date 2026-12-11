@@ -3,7 +3,7 @@ import type { AlertRule, Offer } from "@/lib/domain/types";
 
 const rule: AlertRule = {
   id: 1, origin: "MAD", destination: null, month: "2027-03",
-  maxPriceEur: 40, oneWay: true, directOnly: false, active: true,
+  maxPriceEur: 40, oneWay: true, directOnly: false, active: true, departDate: null, lastPrice: null, lastLiveCheckOn: null,
 };
 const lis: Offer = { origin: "MAD", destination: "LIS", departDate: "2027-03-14", priceEur: 35, bookingUrl: "https://www.aviasales.com/x?a=1&b=2" };
 const opo: Offer = { ...lis, destination: "OPO", priceEur: 38 };

@@ -1,4 +1,4 @@
-import { daysSince, seenOnFromLink } from "@/lib/domain/freshness";
+import { daysSince, madridDay, seenOnFromLink } from "@/lib/domain/freshness";
 
 describe("seenOnFromLink", () => {
   it("reads search_date from an Aviasales link", () => {
@@ -16,5 +16,12 @@ describe("daysSince", () => {
     expect(daysSince("2026-12-11", today)).toBe(0);
     expect(daysSince("2026-12-07", today)).toBe(4);
     expect(daysSince("2026-12-12", today)).toBe(0);
+  });
+});
+
+describe("madridDay", () => {
+  it("uses the Madrid calendar day, not UTC", () => {
+    expect(madridDay(new Date("2026-12-11T23:30:00Z"))).toBe("2026-12-12");
+    expect(madridDay(new Date("2026-12-11T12:00:00Z"))).toBe("2026-12-11");
   });
 });

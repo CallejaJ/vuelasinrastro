@@ -1,18 +1,27 @@
-import type { AlertRule, FlightQuery, IsoMonth, Offer } from "./types";
+import type { AlertRule, FlightQuery, IsoDate, IsoMonth, Offer } from "./types";
 
-/** An offer matches when it leaves from the rule's origin to an allowed destination, in its month, under its price. */
-export function offerMatchesRule(rule: AlertRule, offer: Offer): boolean {
+/** An offer fits a rule when it flies the rule's route, on its day or in its month, ignoring the price. */
+export function offerFitsRule(rule: AlertRule, offer: Offer): boolean {
   if (offer.origin !== rule.origin) return false;
   if (rule.destination && offer.destination !== rule.destination) return false;
+  if (rule.departDate && offer.departDate !== rule.departDate) return false;
   if (rule.month && !offer.departDate.startsWith(rule.month)) return false;
   if (rule.directOnly && (offer.transfers ?? 0) > 0) return false;
-  return offer.priceEur <= rule.maxPriceEur;
+  return true;
 }
 
-/** Data source queries needed to evaluate a rule. Without a month, the current and next month are checked. */
+/** An offer matches when it fits the rule and costs no more than its maximum. */
+export function offerMatchesRule(rule: AlertRule, offer: Offer): boolean {
+  return offerFitsRule(rule, offer) && offer.priceEur <= rule.maxPriceEur;
+}
+
+/**
+ * Data source queries needed to evaluate a rule: its exact day, its month, or without either
+ * the current and next month.
+ */
 export function queriesForRule(rule: AlertRule, today: Date): FlightQuery[] {
-  const months = rule.month ? [rule.month] : [monthOf(today, 0), monthOf(today, 1)];
-  return months.map((departure) => ({
+  const departures = rule.departDate ? [rule.departDate] : rule.month ? [rule.month] : [monthOf(today, 0), monthOf(today, 1)];
+  return departures.map((departure) => ({
     origin: rule.origin,
     destination: rule.destination ?? undefined,
     departure,
@@ -49,4 +58,13 @@ export function cheapestPerDestinationAndDate(offers: Offer[]): Offer[] {
 function monthOf(date: Date, offset: number): IsoMonth {
   const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + offset, 1));
   return d.toISOString().slice(0, 7);
+}
+
+/**
+ * An exact-day rule with a destination gets one live Google Flights check a day when the cache
+ * has no fare for it (small routes often have none months ahead).
+ */
+export function needsLiveCheck(rule: AlertRule, today: IsoDate): boolean {
+  if (!rule.departDate || !rule.destination) return false;
+  return rule.departDate >= today && rule.lastLiveCheckOn !== today;
 }

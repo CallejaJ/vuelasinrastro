@@ -1,7 +1,16 @@
 import { env } from "@/lib/env";
-import { cheapestPerDestinationAndDate, isWorthChecking, offerMatchesRule, queriesForRule, queryKey } from "@/lib/domain/rules";
+import { madridDay } from "@/lib/domain/freshness";
+import {
+  cheapestPerDestinationAndDate,
+  isWorthChecking,
+  needsLiveCheck,
+  offerFitsRule,
+  offerMatchesRule,
+  queriesForRule,
+  queryKey,
+} from "@/lib/domain/rules";
 import type { AlertRule, FlightQuery, Offer, Verification } from "@/lib/domain/types";
-import { lastCheckedPrice, listRules, recordCheck } from "@/lib/db/repositories";
+import { lastCheckedPrice, listRules, recordCheck, setRuleLastPrice, setRuleLiveCheckedOn } from "@/lib/db/repositories";
 import { formatAlert } from "@/lib/notify/alertMessage";
 import { sendTelegram } from "@/lib/notify/telegram";
 import { searchOffers, verifyOffer } from "./prices";
@@ -20,6 +29,7 @@ export interface CrawlReport {
 /**
  * One crawler run: queries Travelpayouts once per distinct query, evaluates every active rule,
  * verifies each rule's best candidate while the SerpApi budget lasts, and sends Telegram alerts.
+ * Exact-day rules with no cached fare get one live check a day instead.
  */
 export async function runCrawl(now = new Date()): Promise<CrawlReport> {
   const rules = await listRules(true);
@@ -27,9 +37,19 @@ export async function runCrawl(now = new Date()): Promise<CrawlReport> {
 
   const report: CrawlReport = { rules: rules.length, queries: offersByQuery.size, failedQueries: 0, alerts: 0, verifications: 0 };
   let verificationBudget = env().SERPAPI_CRAWL_PER_RUN;
+  const today = madridDay(now);
 
   for (const rule of rules) {
     const offers = queriesForRule(rule, now).flatMap((q) => offersByQuery.get(queryKey(q)) ?? []);
+    const [cheapest] = cheapestPerDestinationAndDate(offers.filter((o) => offerFitsRule(rule, o)));
+    if (cheapest) {
+      await setRuleLastPrice(rule.id, cheapest.priceEur, "travelpayouts");
+    } else if (verificationBudget > 0 && needsLiveCheck(rule, today)) {
+      const spent = await liveCheckDay(rule, today, report);
+      if (spent) verificationBudget--;
+      continue;
+    }
+
     const candidates = await newCandidates(rule, offers);
     if (candidates.length === 0) continue;
 
@@ -61,6 +81,30 @@ export async function runCrawl(now = new Date()): Promise<CrawlReport> {
 
   report.failedQueries = [...offersByQuery.values()].filter((r) => r === null).length;
   return report;
+}
+
+/**
+ * Asks Google Flights for an exact-day rule's route when the cache has nothing for that day.
+ * Returns whether a SerpApi search was spent.
+ */
+async function liveCheckDay(rule: AlertRule, today: string, report: CrawlReport): Promise<boolean> {
+  const probe: Offer = { origin: rule.origin, destination: rule.destination!, departDate: rule.departDate!, priceEur: 0 };
+  const verification = await verifyOffer(probe, "crawl");
+  if (verification.status === "quota_exhausted") return false;
+
+  report.verifications++;
+  await setRuleLiveCheckedOn(rule.id, today);
+  if (verification.status !== "verified") return true;
+
+  await setRuleLastPrice(rule.id, verification.priceEur, "serpapi");
+  const live: Offer = { ...probe, priceEur: verification.priceEur, airline: verification.airline, bookingUrl: verification.url };
+  const worth = isWorthChecking(live.priceEur, await lastCheckedPrice(rule.id, live.destination, live.departDate));
+  if (live.priceEur <= rule.maxPriceEur && worth) {
+    await sendTelegram(formatAlert(rule, [live], verification, env().ALERT_LANG));
+    await recordCheck(rule.id, live, "verified");
+    report.alerts++;
+  }
+  return true;
 }
 
 /** Runs each distinct query once. null marks a query that failed. */

@@ -19,7 +19,7 @@ export type ActionError = { status: "error"; code: "invalid_input" | "provider_e
 export type SearchState =
   | { status: "idle" }
   | ActionError
-  | { status: "ok"; offers: Offer[]; oneWay: boolean; directOnly: boolean; fromOtherMonths?: boolean };
+  | { status: "ok"; offers: Offer[]; oneWay: boolean; directOnly: boolean; exactDay: boolean; fromOtherMonths?: boolean };
 
 const searchSchema = z.object({
   origin: iata,
@@ -35,14 +35,15 @@ export async function searchAction(_prev: SearchState, form: FormData): Promise<
   try {
     const query = parsed.data;
     const offers = await searchOffers(query);
-    if (offers.length > 0) return { status: "ok", offers, oneWay: query.oneWay, directOnly: query.directOnly };
+    const base = { status: "ok" as const, oneWay: query.oneWay, directOnly: query.directOnly, exactDay: query.departure.length === 10 };
+    if (offers.length > 0) return { ...base, offers };
     // Cached data is sparse on small routes: look at the next months before giving up.
     const nearby: Offer[] = [];
     for (const month of fallbackMonths(query.departure, new Date())) {
       nearby.push(...(await searchOffers({ ...query, departure: month })));
     }
     nearby.sort((x, y) => x.priceEur - y.priceEur);
-    return { status: "ok", offers: nearby, oneWay: query.oneWay, directOnly: query.directOnly, fromOtherMonths: nearby.length > 0 };
+    return { ...base, offers: nearby, fromOtherMonths: nearby.length > 0 };
   } catch (err) {
     return providerError(err);
   }
@@ -74,6 +75,7 @@ const ruleSchema = z.object({
   origin: iata,
   destination: optionalIata,
   month: z.preprocess((v) => (v === "" ? undefined : v), isoMonth.optional()),
+  departDate: z.preprocess((v) => (v === "" ? undefined : v), isoDate.optional()),
   maxPriceEur: z.coerce.number().positive("must be greater than 0"),
   oneWay: checkbox,
   directOnly: checkbox,
@@ -82,8 +84,9 @@ const ruleSchema = z.object({
 export async function createRuleAction(_prev: RuleFormState, form: FormData): Promise<RuleFormState> {
   const parsed = ruleSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return invalid(parsed.error);
-  const { destination, month, ...rest } = parsed.data;
-  await createRule({ ...rest, destination: destination ?? null, month: month ?? null });
+  const { destination, month, departDate, ...rest } = parsed.data;
+  // An exact day wins over a month.
+  await createRule({ ...rest, destination: destination ?? null, month: departDate ? null : (month ?? null), departDate: departDate ?? null });
   refresh();
   return { status: "ok" };
 }
