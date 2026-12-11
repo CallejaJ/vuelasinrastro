@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { searchAction, verifyAction, type ActionError, type SearchState } from "@/app/actions";
+import { daysSince } from "@/lib/domain/freshness";
 import type { Offer, Verification } from "@/lib/domain/types";
 import { useLang } from "@/lib/i18n";
 import ActionErrorAlert from "./ActionErrorAlert";
@@ -131,8 +132,12 @@ function ResultRow({ offer, onCreateRule }: { offer: Offer; onCreateRule: (o: Of
       <td className="nowrap">
         {offer.departDate}
         {offer.returnDate && <span className="muted"> ↩ {offer.returnDate}</span>}
+        {offer.seenOn && <span className="seen">{t("seenAgo", daysSince(offer.seenOn, new Date()))}</span>}
       </td>
-      <td>{offer.airline ?? "—"}</td>
+      <td>
+        {offer.airlineName ?? offer.airline ?? "—"}
+        {offer.airlineName && <span className="airline-code">{offer.airline}</span>}
+      </td>
       <td>{offer.transfers ?? "—"}</td>
       <td>
         <div className="row-actions">

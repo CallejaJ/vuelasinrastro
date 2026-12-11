@@ -684,6 +684,19 @@ label select {
   justify-content: flex-end;
 }
 
+/* Result details: how old a cached fare is and the airline code next to its name. */
+.seen {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.airline-code {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 /* How it works: fills the search column until there are results. */
 .how-steps,
 .how-legend {
