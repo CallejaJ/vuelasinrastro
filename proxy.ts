@@ -23,6 +23,7 @@ export function proxy(request: NextRequest) {
   });
 }
 
+// Public assets stay open: browsers fetch the manifest and icons without credentials.
 export const config = {
-  matcher: "/((?!_next/static|_next/image|favicon.svg|images/).*)",
+  matcher: "/((?!_next/static|_next/image|images/|favicon.svg|favicon.ico|apple-touch-icon.png|icon-192.png|icon-512.png|site.webmanifest|robots.txt).*)",
 };
