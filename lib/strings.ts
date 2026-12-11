@@ -61,7 +61,8 @@ export const en = {
   errorDatabase: "Could not read the database. Check DATABASE_URL and run npm run db:migrate.",
 
   newAlertTitle: "New alert",
-  monthAny: "Month (empty = next two)",
+  travelMonth: "Travel month",
+  anyMonth: "Any date (next 2 months)",
   maxPrice: "Max price (€)",
   saving: "Saving…",
   ruleCreated: "Alert created.",
@@ -131,7 +132,8 @@ const es: { [K in Key]: (typeof en)[K] } = {
   errorDatabase: "No se pudo leer la base de datos. Revisa DATABASE_URL y ejecuta npm run db:migrate.",
 
   newAlertTitle: "Nueva alerta",
-  monthAny: "Mes (vacío = próximos dos)",
+  travelMonth: "Mes del viaje",
+  anyMonth: "Cualquier fecha (próximos 2 meses)",
   maxPrice: "Precio máximo (€)",
   saving: "Guardando…",
   ruleCreated: "Alerta creada.",

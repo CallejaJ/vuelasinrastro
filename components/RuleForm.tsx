@@ -6,6 +6,7 @@ import { useLang } from "@/lib/i18n";
 import ActionErrorAlert from "./ActionErrorAlert";
 import AirportInput from "./AirportInput";
 import Field from "./Field";
+import { upcomingMonths } from "@/lib/domain/months";
 
 export interface RuleDraft {
   origin: string;
@@ -27,7 +28,9 @@ export const EMPTY_DRAFT: RuleDraft = {
 
 /** Alert rule form. Changing its `key` from the parent refills it with another draft. */
 export default function RuleForm({ draft }: { draft: RuleDraft }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const months = upcomingMonths(new Date(), 12);
+  const monthFormat = new Intl.DateTimeFormat(lang, { month: "long", year: "numeric", timeZone: "UTC" });
   const [state, action, pending] = useActionState<RuleFormState, FormData>(createRuleAction, { status: "idle" });
 
   return (
@@ -43,8 +46,15 @@ export default function RuleForm({ draft }: { draft: RuleDraft }) {
           </Field>
         </div>
         <div className="field-pair">
-          <Field label={t("monthAny")}>
-            <input type="month" name="month" defaultValue={draft.month ?? ""} />
+          <Field label={t("travelMonth")}>
+            <select name="month" defaultValue={draft.month ?? ""}>
+              <option value="">{t("anyMonth")}</option>
+              {(draft.month && !months.includes(draft.month) ? [draft.month, ...months] : months).map((m) => (
+                <option key={m} value={m}>
+                  {monthFormat.format(new Date(`${m}-01T12:00:00Z`))}
+                </option>
+              ))}
+            </select>
           </Field>
           <Field label={t("maxPrice")}>
             <input type="number" name="maxPriceEur" min={1} step={1} defaultValue={draft.maxPriceEur} required />
