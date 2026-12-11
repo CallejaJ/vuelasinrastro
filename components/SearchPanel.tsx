@@ -7,6 +7,7 @@ import { useLang } from "@/lib/i18n";
 import ActionErrorAlert from "./ActionErrorAlert";
 import AirportInput from "./AirportInput";
 import Field from "./Field";
+import HowItWorks from "./HowItWorks";
 import type { RuleDraft } from "./RuleForm";
 
 export default function SearchPanel({ onCreateRule }: { onCreateRule: (draft: RuleDraft) => void }) {
@@ -16,6 +17,7 @@ export default function SearchPanel({ onCreateRule }: { onCreateRule: (draft: Ru
   const today = new Date().toISOString().slice(0, 10);
 
   return (
+    <>
     <section className="panel">
       <h2>{t("searchTitle")}</h2>
       <p className="panel-sub">{t("searchSub")}</p>
@@ -71,6 +73,8 @@ export default function SearchPanel({ onCreateRule }: { onCreateRule: (draft: Ru
         />
       )}
     </section>
+      {(state.status !== "ok" || state.offers.length === 0) && <HowItWorks />}
+    </>
   );
 }
 

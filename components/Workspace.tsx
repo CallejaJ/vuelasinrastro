@@ -10,12 +10,14 @@ export default function Workspace({ sidebar }: { sidebar: React.ReactNode }) {
 
   return (
     <div className="grid">
-      <SearchPanel
-        onCreateRule={(value) => {
-          setDraft((d) => ({ value, version: d.version + 1 }));
-          document.getElementById("rule-form")?.scrollIntoView({ behavior: "smooth" });
-        }}
-      />
+      <div className="stack">
+        <SearchPanel
+          onCreateRule={(value) => {
+            setDraft((d) => ({ value, version: d.version + 1 }));
+            document.getElementById("rule-form")?.scrollIntoView({ behavior: "smooth" });
+          }}
+        />
+      </div>
       <div className="stack">
         <RuleForm key={draft.version} draft={draft.value} />
         {sidebar}

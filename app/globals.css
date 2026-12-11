@@ -633,6 +633,70 @@ label select {
   z-index: 10;
 }
 
+/* How it works: fills the search column until there are results. */
+.how-steps,
+.how-legend {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.how-steps li,
+.how-legend li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.how-step-num {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.how-legend-title {
+  margin: 22px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.how-legend {
+  gap: 8px;
+  color: var(--muted);
+}
+
+.how-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.how-dot.ok {
+  background: var(--accent);
+}
+
+.how-dot.warn {
+  background: var(--warn-border);
+}
+
 /* Airport combobox: suggestions float under the field. */
 .combo {
   position: relative;
