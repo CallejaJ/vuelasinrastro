@@ -14,86 +14,101 @@ import type { RuleDraft } from "./RuleForm";
 export default function SearchPanel({ onCreateRule }: { onCreateRule: (draft: RuleDraft) => void }) {
   const { t } = useLang();
   const [state, action, pending] = useActionState<SearchState, FormData>(searchAction, { status: "idle" });
+  const [, startSearch] = useTransition();
   const [exactDay, setExactDay] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
 
+  // Submitting through onSubmit keeps the typed values: a plain form action resets the form
+  // after it runs, which left the date and the "Exact day" switch out of sync.
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startSearch(() => action(data));
+  }
+
   return (
     <>
-    <section className="panel">
-      <h2>{t("searchTitle")}</h2>
-      <p className="panel-sub">{t("searchSub")}</p>
-      <form action={action}>
-        <div className="field-row">
-          <Field label={t("origin")}>
-            <AirportInput name="origin" defaultCode="MAD" required />
-          </Field>
-          <Field label={t("destinationAny")}>
-            <AirportInput name="destination" />
-          </Field>
-          <Field label={t("departure")}>
-            {exactDay ? (
-              <input key="day" type="date" name="departure" required min={today} defaultValue={today} />
-            ) : (
-              <input key="month" type="month" name="departure" required min={today.slice(0, 7)} defaultValue={today.slice(0, 7)} />
-            )}
-          </Field>
-        </div>
-        <div className="switch-row">
-          <label className="switch">
-            <input type="checkbox" name="oneWay" defaultChecked /> {t("oneWay")}
-          </label>
-          <label className="switch">
-            <input type="checkbox" name="directOnly" /> {t("directOnly")}
-          </label>
-          <label className="switch">
-            <input type="checkbox" checked={exactDay} onChange={(e) => setExactDay(e.target.checked)} /> {t("exactDay")}
-          </label>
-        </div>
-        <div className="actions">
-          <button type="submit" className="primary" disabled={pending}>
-            <span className="btn-content">{pending ? t("searching") : t("search")}</span>
-          </button>
-          {state.status === "error" && <ActionErrorAlert error={state} />}
-        </div>
-      </form>
+      <section className="panel">
+        <h2>{t("searchTitle")}</h2>
+        <p className="panel-sub">{t("searchSub")}</p>
+        <form onSubmit={submit}>
+          <div className="field-row">
+            <Field label={t("origin")}>
+              <AirportInput name="origin" defaultCode="MAD" required />
+            </Field>
+            <Field label={t("destinationAny")}>
+              <AirportInput name="destination" />
+            </Field>
+            <Field label={exactDay ? t("travelDay") : t("travelMonth")}>
+              {exactDay ? (
+                <input key="day" type="date" name="departure" required min={today} defaultValue={today} />
+              ) : (
+                <input key="month" type="month" name="departure" required min={today.slice(0, 7)} defaultValue={today.slice(0, 7)} />
+              )}
+            </Field>
+          </div>
+          <div className="switch-row">
+            <label className="switch">
+              <input type="checkbox" name="oneWay" defaultChecked /> {t("oneWay")}
+            </label>
+            <label className="switch">
+              <input type="checkbox" name="directOnly" /> {t("directOnly")}
+            </label>
+            <label className="switch">
+              <input type="checkbox" checked={exactDay} onChange={(e) => setExactDay(e.target.checked)} /> {t("exactDay")}
+            </label>
+          </div>
+          <div className="actions">
+            <button type="submit" className="primary" disabled={pending}>
+              <span className="btn-content">{pending ? t("searching") : t("search")}</span>
+            </button>
+            {state.status === "error" && <ActionErrorAlert error={state} />}
+          </div>
+        </form>
 
-      {state.status === "ok" && (
-        <Results
-          offers={state.offers}
-          fromOtherMonths={state.fromOtherMonths ?? false}
-          onCreateRule={(o) =>
-            onCreateRule({
-              origin: o.origin,
-              destination: o.destination,
-              month: state.exactDay ? null : o.departDate.slice(0, 7),
-              departDate: state.exactDay ? o.departDate : null,
-              maxPriceEur: Math.ceil(o.priceEur),
-              oneWay: state.oneWay,
-              directOnly: state.directOnly,
-            })
-          }
-        />
-      )}
-    </section>
+        {state.status === "ok" && (
+          <Results
+            state={state}
+            onCreateRule={(o) =>
+              onCreateRule({
+                origin: o.origin,
+                destination: o.destination,
+                month: state.exactDay ? null : o.departDate.slice(0, 7),
+                departDate: state.exactDay ? o.departDate : null,
+                maxPriceEur: Math.ceil(o.priceEur),
+                oneWay: state.oneWay,
+                directOnly: state.directOnly,
+              })
+            }
+          />
+        )}
+      </section>
       {(state.status !== "ok" || state.offers.length === 0) && <HowItWorks />}
     </>
   );
 }
 
 function Results({
-  offers,
-  fromOtherMonths,
+  state,
   onCreateRule,
 }: {
-  offers: Offer[];
-  fromOtherMonths: boolean;
+  state: Extract<SearchState, { status: "ok" }>;
   onCreateRule: (o: Offer) => void;
 }) {
-  const { t } = useLang();
-  if (offers.length === 0) return <p className="panel-sub results-empty">{t("noResults")}</p>;
+  const { t, lang } = useLang();
+  const when = formatSearched(state.searched, lang);
+  const caption = <p className="panel-sub results-note">{t("resultsFor", when, state.oneWay)}</p>;
+  if (state.offers.length === 0) {
+    return (
+      <div className="results">
+        {caption}
+        <p className="panel-sub results-empty">{t("noResults")}</p>
+      </div>
+    );
+  }
   return (
     <div className="results">
-      {fromOtherMonths && <p className="panel-sub results-note">{t("otherMonths")}</p>}
+      {state.fromOtherDates ? <p className="panel-sub results-note">{t("otherDates", when)}</p> : caption}
       <table className="results-table">
         <thead>
           <tr>
@@ -106,13 +121,24 @@ function Results({
           </tr>
         </thead>
         <tbody>
-          {offers.map((o) => (
+          {state.offers.map((o) => (
             <ResultRow key={`${o.destination}-${o.departDate}-${o.returnDate}-${o.priceEur}`} offer={o} onCreateRule={onCreateRule} />
           ))}
         </tbody>
       </table>
     </div>
   );
+}
+
+/** "21 de febrero de 2027" for a day, "febrero de 2027" for a month. */
+function formatSearched(searched: string, lang: string): string {
+  const day = searched.length === 10;
+  return new Intl.DateTimeFormat(lang, {
+    day: day ? "numeric" : undefined,
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${day ? searched : `${searched}-01`}T12:00:00Z`));
 }
 
 type VerifyResult = Verification | ActionError;

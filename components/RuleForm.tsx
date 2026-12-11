@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { createRuleAction, type RuleFormState } from "@/app/actions";
 import { useLang } from "@/lib/i18n";
 import ActionErrorAlert from "./ActionErrorAlert";
@@ -36,11 +36,20 @@ export default function RuleForm({ draft }: { draft: RuleDraft }) {
   const [state, action, pending] = useActionState<RuleFormState, FormData>(createRuleAction, { status: "idle" });
   const [exactDay, setExactDay] = useState(draft.departDate !== null);
   const today = new Date().toISOString().slice(0, 10);
+  const [, startSave] = useTransition();
+
+  // onSubmit instead of a form action: an action resets the form afterwards and the
+  // "Exact day" switch would no longer match the date field.
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startSave(() => action(data));
+  }
 
   return (
     <section className="panel" id="rule-form">
       <h2>{t("newAlertTitle")}</h2>
-      <form action={action}>
+      <form onSubmit={submit}>
         <div className="field-pair">
           <Field label={t("origin")}>
             <AirportInput name="origin" defaultCode={draft.origin} required />
