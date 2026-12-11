@@ -28,7 +28,7 @@
   --glass-border: rgba(148, 163, 184, 0.18);
   --glass-highlight: rgba(255, 255, 255, 0.06);
   --glass-shadow: 0 8px 24px rgba(2, 6, 23, 0.35);
-  --content-max: 1200px;
+  --content-max: 1400px;
 }
 
 html[data-theme="light"] {
@@ -258,7 +258,7 @@ html[data-theme="light"] .beta-badge {
 
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
@@ -858,7 +858,9 @@ label .combo input {
 .switch-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
+  gap: 4px 20px;
+  /* Keeps the toggles off the card edge when the row wraps in a narrow column. */
+  padding-left: 2px;
 }
 
 .switch-row .switch {
