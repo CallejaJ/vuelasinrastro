@@ -6,7 +6,8 @@ import { useLang } from "@/lib/i18n";
 import { TrashIcon } from "./icons";
 
 export default function RulesList({ rules }: { rules: AlertRule[] }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const whenFormat = new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
 
   return (
     <section className="panel">
@@ -18,10 +19,15 @@ export default function RulesList({ rules }: { rules: AlertRule[] }) {
           {rules.map((rule) => (
             <li key={rule.id} className={rule.active ? "rule-row" : "rule-row paused"}>
               <span className="rule-text">
-                {t("ruleSummary", rule.origin, rule.destination, rule.month, rule.maxPriceEur)}
+                {t("ruleSummary", rule.origin, rule.destination, rule.departDate ?? rule.month, rule.maxPriceEur)}
                 <small>
                   {rule.oneWay ? t("oneWayShort") : t("roundTripShort")}
                   {rule.directOnly && ` · ${t("directShort")}`}
+                </small>
+                <small className="rule-last-price">
+                  {rule.lastPrice
+                    ? t("lastPrice", rule.lastPrice.priceEur, rule.lastPrice.source, whenFormat.format(new Date(rule.lastPrice.at)))
+                    : t("noPriceYet")}
                 </small>
               </span>
               <span className="row-actions">

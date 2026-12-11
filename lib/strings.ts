@@ -81,6 +81,10 @@ export const en = {
 
   newAlertTitle: "New alert",
   travelMonth: "Travel month",
+  travelDay: "Travel day",
+  lastPrice: (price: number, source: "travelpayouts" | "serpapi", when: string) =>
+    `Last price seen: ${price} € (${source === "serpapi" ? "Google Flights" : "Aviasales cache"}, ${when})`,
+  noPriceYet: "No price seen yet: the tracker checks every 4 hours.",
   anyMonth: "Any date (next 2 months)",
   maxPrice: "Max price (€)",
   saving: "Saving…",
@@ -94,8 +98,8 @@ export const en = {
   oneWayShort: "one way",
   roundTripShort: "return",
   directShort: "direct",
-  ruleSummary: (origin: string, destination: string | null, month: string | null, max: number) =>
-    `${origin} → ${destination ?? "anywhere"}${month ? ` in ${month}` : ""} under ${max} €`,
+  ruleSummary: (origin: string, destination: string | null, when: string | null, max: number) =>
+    `${origin} → ${destination ?? "anywhere"}${when ? ` ${when.length === 10 ? "on" : "in"} ${when}` : ""} under ${max} €`,
 
   quotaTitle: "Price check quota (SerpApi)",
   today: "Today",
@@ -171,6 +175,10 @@ const es: { [K in Key]: (typeof en)[K] } = {
 
   newAlertTitle: "Nueva alerta",
   travelMonth: "Mes del viaje",
+  travelDay: "Día del viaje",
+  lastPrice: (price: number, source: "travelpayouts" | "serpapi", when: string) =>
+    `Último precio visto: ${price} € (${source === "serpapi" ? "Google Flights" : "caché de Aviasales"}, ${when})`,
+  noPriceYet: "Aún sin precio: el rastreador revisa cada 4 horas.",
   anyMonth: "Cualquier fecha (próximos 2 meses)",
   maxPrice: "Precio máximo (€)",
   saving: "Guardando…",
@@ -184,8 +192,8 @@ const es: { [K in Key]: (typeof en)[K] } = {
   oneWayShort: "ida",
   roundTripShort: "ida y vuelta",
   directShort: "directo",
-  ruleSummary: (origin: string, destination: string | null, month: string | null, max: number) =>
-    `${origin} → ${destination ?? "cualquier sitio"}${month ? ` en ${month}` : ""} por menos de ${max} €`,
+  ruleSummary: (origin: string, destination: string | null, when: string | null, max: number) =>
+    `${origin} → ${destination ?? "cualquier sitio"}${when ? ` ${when.length === 10 ? "el" : "en"} ${when}` : ""} por menos de ${max} €`,
 
   quotaTitle: "Cupo de verificación (SerpApi)",
   today: "Hoy",

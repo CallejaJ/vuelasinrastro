@@ -6,7 +6,7 @@ type Verified = Extract<Verification, { status: "verified" }>;
 /** Builds the Telegram message. When `verified` is set, it applies to the first offer. */
 export function formatAlert(rule: AlertRule, offers: Offer[], verified: Verified | null, lang: Lang): string {
   const t = STRINGS[lang];
-  const lines = [`✈️ <b>${escapeHtml(t.ruleSummary(rule.origin, rule.destination, rule.month, rule.maxPriceEur))}</b>`, ""];
+  const lines = [`✈️ <b>${escapeHtml(t.ruleSummary(rule.origin, rule.destination, rule.departDate ?? rule.month, rule.maxPriceEur))}</b>`, ""];
   offers.forEach((o, i) => {
     const isVerified = verified !== null && i === 0;
     const price = isVerified ? verified.priceEur : o.priceEur;

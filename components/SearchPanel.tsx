@@ -65,7 +65,8 @@ export default function SearchPanel({ onCreateRule }: { onCreateRule: (draft: Ru
             onCreateRule({
               origin: o.origin,
               destination: o.destination,
-              month: o.departDate.slice(0, 7),
+              month: state.exactDay ? null : o.departDate.slice(0, 7),
+              departDate: state.exactDay ? o.departDate : null,
               maxPriceEur: Math.ceil(o.priceEur),
               oneWay: state.oneWay,
               directOnly: state.directOnly,

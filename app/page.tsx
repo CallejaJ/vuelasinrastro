@@ -12,9 +12,13 @@ import type { AlertRule, QuotaStatus } from "@/lib/domain/types";
 // Placeholder values for the locked view: the blur can be removed with DevTools,
 // so nothing from the database or the providers is ever rendered without a session.
 const SAMPLE_QUOTA: QuotaStatus = { usedToday: 2, dailyCap: 8, usedThisMonth: 37, monthlyCap: 250, providerRemaining: 213 };
+const SAMPLE_RULE: AlertRule = {
+  id: 0, origin: "MAD", destination: null, month: null, departDate: null, maxPriceEur: 40, oneWay: true,
+  directOnly: false, active: true, lastPrice: null, lastLiveCheckOn: null,
+};
 const SAMPLE_RULES: AlertRule[] = [
-  { id: 1, origin: "MAD", destination: null, month: null, maxPriceEur: 40, oneWay: true, directOnly: false, active: true },
-  { id: 2, origin: "BCN", destination: "LON", month: null, maxPriceEur: 60, oneWay: true, directOnly: true, active: true },
+  { ...SAMPLE_RULE, id: 1, origin: "MAD", maxPriceEur: 40 },
+  { ...SAMPLE_RULE, id: 2, origin: "BCN", destination: "LON", departDate: "2027-03-14", maxPriceEur: 60, directOnly: true },
 ];
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ login?: string }> }) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { createRuleAction, type RuleFormState } from "@/app/actions";
 import { useLang } from "@/lib/i18n";
 import ActionErrorAlert from "./ActionErrorAlert";
@@ -12,6 +12,7 @@ export interface RuleDraft {
   origin: string;
   destination: string | null;
   month: string | null;
+  departDate: string | null;
   maxPriceEur: number;
   oneWay: boolean;
   directOnly: boolean;
@@ -21,6 +22,7 @@ export const EMPTY_DRAFT: RuleDraft = {
   origin: "MAD",
   destination: null,
   month: null,
+  departDate: null,
   maxPriceEur: 40,
   oneWay: true,
   directOnly: false,
@@ -32,6 +34,8 @@ export default function RuleForm({ draft }: { draft: RuleDraft }) {
   const months = upcomingMonths(new Date(), 12);
   const monthFormat = new Intl.DateTimeFormat(lang, { month: "long", year: "numeric", timeZone: "UTC" });
   const [state, action, pending] = useActionState<RuleFormState, FormData>(createRuleAction, { status: "idle" });
+  const [exactDay, setExactDay] = useState(draft.departDate !== null);
+  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <section className="panel" id="rule-form">
@@ -46,16 +50,22 @@ export default function RuleForm({ draft }: { draft: RuleDraft }) {
           </Field>
         </div>
         <div className="field-pair">
-          <Field label={t("travelMonth")}>
-            <select name="month" defaultValue={draft.month ?? ""}>
-              <option value="">{t("anyMonth")}</option>
-              {(draft.month && !months.includes(draft.month) ? [draft.month, ...months] : months).map((m) => (
-                <option key={m} value={m}>
-                  {monthFormat.format(new Date(`${m}-01T12:00:00Z`))}
-                </option>
-              ))}
-            </select>
-          </Field>
+          {exactDay ? (
+            <Field label={t("travelDay")}>
+              <input type="date" name="departDate" required min={today} defaultValue={draft.departDate ?? ""} />
+            </Field>
+          ) : (
+            <Field label={t("travelMonth")}>
+              <select name="month" defaultValue={draft.month ?? ""}>
+                <option value="">{t("anyMonth")}</option>
+                {(draft.month && !months.includes(draft.month) ? [draft.month, ...months] : months).map((m) => (
+                  <option key={m} value={m}>
+                    {monthFormat.format(new Date(`${m}-01T12:00:00Z`))}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <Field label={t("maxPrice")}>
             <input type="number" name="maxPriceEur" min={1} step={1} defaultValue={draft.maxPriceEur} required />
           </Field>
@@ -66,6 +76,9 @@ export default function RuleForm({ draft }: { draft: RuleDraft }) {
           </label>
           <label className="switch">
             <input type="checkbox" name="directOnly" defaultChecked={draft.directOnly} /> {t("directOnly")}
+          </label>
+          <label className="switch">
+            <input type="checkbox" checked={exactDay} onChange={(e) => setExactDay(e.target.checked)} /> {t("exactDay")}
           </label>
         </div>
         <div className="actions">
