@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { Iata, PlaceName } from "@/lib/domain/types";
 
 /**
- * Travelpayouts reference data (free, keyless) to show "Milán, Italia" instead of "MIL".
+ * Travelpayouts reference data (free, keyless): "Milán, Italia" instead of "MIL", and the airports
+ * behind a city code for Google Flights.
  * The files are ~2 MB each, too big for the fetch cache, so the built map is kept in memory.
  */
 const BASE = "https://api.travelpayouts.com/data/es";
@@ -14,7 +15,12 @@ const named = z.object({
   name_translations: z.object({ en: z.string().optional() }).partial().nullable().optional(),
 });
 const city = named.extend({ country_code: z.string().nullable().optional() });
-const airport = named.extend({ city_code: z.string().nullable().optional(), country_code: z.string().nullable().optional() });
+const airport = named.extend({
+  city_code: z.string().nullable().optional(),
+  country_code: z.string().nullable().optional(),
+  iata_type: z.string().nullable().optional(),
+  flightable: z.boolean().nullable().optional(),
+});
 
 function bilingual(item: z.infer<typeof named>): { es: string; en: string } | null {
   const es = item.name || item.name_translations?.en;
@@ -54,10 +60,37 @@ export function toPlaceNames(rawCities: unknown, rawAirports: unknown, rawCountr
   return names;
 }
 
-let memo: { at: number; names: Map<Iata, PlaceName> } | null = null;
+/**
+ * Airports with scheduled flights per city code (ROM → FCO, CIA). Google Flights needs airports,
+ * while cached fares often use city codes.
+ */
+export function toCityAirports(rawAirports: unknown): Map<Iata, Iata[]> {
+  const byCity = new Map<Iata, Iata[]>();
+  for (const a of parseAll(airport, rawAirports)) {
+    if (!a.city_code || a.iata_type !== "airport" || a.flightable === false) continue;
+    byCity.set(a.city_code, [...(byCity.get(a.city_code) ?? []), a.code]);
+  }
+  return byCity;
+}
+
+interface Reference {
+  at: number;
+  names: Map<Iata, PlaceName>;
+  airportsByCity: Map<Iata, Iata[]>;
+}
+
+let memo: Reference | null = null;
 
 export async function placeNames(): Promise<Map<Iata, PlaceName>> {
-  if (memo && Date.now() - memo.at < TTL_MS) return memo.names;
+  return (await reference()).names;
+}
+
+export async function cityAirports(): Promise<Map<Iata, Iata[]>> {
+  return (await reference()).airportsByCity;
+}
+
+async function reference(): Promise<Reference> {
+  if (memo && Date.now() - memo.at < TTL_MS) return memo;
   const [cities, airports, countries] = await Promise.all(
     ["cities", "airports", "countries"].map(async (file) => {
       const res = await fetch(`${BASE}/${file}.json`, { cache: "no-store" });
@@ -65,6 +98,12 @@ export async function placeNames(): Promise<Map<Iata, PlaceName>> {
       return res.json();
     }),
   );
-  memo = { at: Date.now(), names: toPlaceNames(cities, airports, countries) };
-  return memo.names;
+  memo = { at: Date.now(), names: toPlaceNames(cities, airports, countries), airportsByCity: toCityAirports(airports) };
+  return memo;
+}
+
+/** Google Flights ids for a code: a city's airports joined by commas, or the code itself. */
+export function googleFlightsIds(code: Iata, airportsByCity: Map<Iata, Iata[]>): string {
+  const airports = airportsByCity.get(code);
+  return airports && airports.length > 0 && !airports.includes(code) ? airports.join(",") : code;
 }

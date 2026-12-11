@@ -5,7 +5,7 @@ import { reserveSerpApiSearch, savePriceSnapshots, serpApiUsage } from "@/lib/db
 import { cheapestLiveFlight, remainingPlanSearches } from "@/lib/providers/serpapi";
 import { searchCachedPrices } from "@/lib/providers/travelpayouts";
 import { airlineNames } from "@/lib/providers/airlines";
-import { placeNames } from "@/lib/providers/placeNames";
+import { cityAirports, googleFlightsIds, placeNames } from "@/lib/providers/placeNames";
 
 /** Searches cached fares (free, no effect on demand) and stores them in the price history. */
 export async function searchOffers(query: FlightQuery): Promise<Offer[]> {
@@ -58,7 +58,13 @@ export async function verifyOffer(offer: Offer, purpose: "manual" | "crawl"): Pr
   });
   if (!reserved) return { status: "quota_exhausted", reason: "daily_cap" };
 
-  const quote = await cheapestLiveFlight(offer);
+  // Cached fares often use city codes (ROM); Google Flights needs the airports (FCO,CIA).
+  const airports = await withFallback(cityAirports(), "airport");
+  const quote = await cheapestLiveFlight({
+    ...offer,
+    origin: googleFlightsIds(offer.origin, airports),
+    destination: googleFlightsIds(offer.destination, airports),
+  });
   if (!quote) return { status: "no_flights" };
 
   await savePriceSnapshots("serpapi", [{ ...offer, priceEur: quote.priceEur, airline: quote.airline, bookingUrl: quote.url }]);

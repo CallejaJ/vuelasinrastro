@@ -1,4 +1,4 @@
-import { toPlaceNames } from "@/lib/providers/placeNames";
+import { googleFlightsIds, toCityAirports, toPlaceNames } from "@/lib/providers/placeNames";
 
 const countries = [
   { code: "IT", name: "Italia", name_translations: { en: "Italy" } },
@@ -28,5 +28,26 @@ describe("toPlaceNames", () => {
 
   it("returns an empty map for unexpected payloads", () => {
     expect(toPlaceNames(null, {}, "x").size).toBe(0);
+  });
+});
+
+describe("toCityAirports", () => {
+  it("lists flightable airports per city and skips stations and closed airports", () => {
+    const byCity = toCityAirports([
+      { code: "FCO", city_code: "ROM", iata_type: "airport", flightable: true },
+      { code: "CIA", city_code: "ROM", iata_type: "airport", flightable: true },
+      { code: "XRJ", city_code: "ROM", iata_type: "railway", flightable: false },
+      { code: "OLD", city_code: "ROM", iata_type: "airport", flightable: false },
+    ]);
+    expect(byCity.get("ROM")).toEqual(["FCO", "CIA"]);
+  });
+});
+
+describe("googleFlightsIds", () => {
+  const byCity = new Map([["ROM", ["FCO", "CIA"]], ["PMI", ["PMI"]]]);
+  it("expands city codes and keeps airport codes", () => {
+    expect(googleFlightsIds("ROM", byCity)).toBe("FCO,CIA");
+    expect(googleFlightsIds("PMI", byCity)).toBe("PMI");
+    expect(googleFlightsIds("AGP", byCity)).toBe("AGP");
   });
 });

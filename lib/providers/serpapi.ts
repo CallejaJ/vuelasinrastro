@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { env } from "@/lib/env";
-import type { Iata, IsoDate } from "@/lib/domain/types";
+import type { IsoDate } from "@/lib/domain/types";
 
 /**
  * SerpApi Google Flights: live price used to verify a candidate. Every call spends quota,
@@ -29,8 +29,10 @@ export interface LiveQuote {
 }
 
 export async function cheapestLiveFlight(params: {
-  origin: Iata;
-  destination: Iata;
+  /** Airport code, or several joined by commas ("FCO,CIA"). */
+  origin: string;
+  /** Airport code, or several joined by commas. */
+  destination: string;
   departDate: IsoDate;
   returnDate?: IsoDate;
 }): Promise<LiveQuote | null> {
@@ -52,7 +54,8 @@ export async function cheapestLiveFlight(params: {
   const res = await fetch(`${SEARCH_ENDPOINT}?${qs}`, { cache: "no-store" });
   const body = searchSchema.parse(await res.json());
   // "No results" arrives as an error but is a valid answer: no flights that day.
-  if (body.error && /no results/i.test(body.error)) return null;
+  // SerpApi words it as "No results" or "hasn't returned any results".
+  if (body.error && /no results|any results/i.test(body.error)) return null;
   if (!res.ok || body.error) throw new Error(`SerpApi: ${body.error ?? res.status}`);
 
   const priced = [...body.best_flights, ...body.other_flights].filter(
