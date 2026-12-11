@@ -5,19 +5,30 @@ import { reserveSerpApiSearch, savePriceSnapshots, serpApiUsage } from "@/lib/db
 import { cheapestLiveFlight, remainingPlanSearches } from "@/lib/providers/serpapi";
 import { searchCachedPrices } from "@/lib/providers/travelpayouts";
 import { airlineNames } from "@/lib/providers/airlines";
+import { placeNames } from "@/lib/providers/placeNames";
 
 /** Searches cached fares (free, no effect on demand) and stores them in the price history. */
 export async function searchOffers(query: FlightQuery): Promise<Offer[]> {
   const offers = await searchCachedPrices(query);
   await savePriceSnapshots("travelpayouts", offers);
-  const names = await airlineNames().catch((err) => {
-    // Names are cosmetic: show the codes if the reference data is unavailable.
-    console.error("[prices] Airline names unavailable:", err);
-    return new Map<string, string>();
-  });
+  const [airlines, places] = await Promise.all([withFallback(airlineNames(), "airline"), withFallback(placeNames(), "place")]);
   return offers
-    .map((o) => (o.airline && names.has(o.airline) ? { ...o, airlineName: names.get(o.airline) } : o))
+    .map((o) => ({
+      ...o,
+      airlineName: o.airline ? airlines.get(o.airline) : undefined,
+      destinationName: places.get(o.destination),
+    }))
     .sort((a, b) => a.priceEur - b.priceEur);
+}
+
+/** Names are cosmetic: if reference data is unavailable, results show the codes. */
+async function withFallback<V>(names: Promise<Map<string, V>>, kind: string): Promise<Map<string, V>> {
+  try {
+    return await names;
+  } catch (err) {
+    console.error(`[prices] ${kind} names unavailable:`, err);
+    return new Map();
+  }
 }
 
 export async function quotaStatus(): Promise<QuotaStatus> {

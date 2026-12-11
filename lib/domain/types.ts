@@ -29,6 +29,8 @@ export interface Offer {
   airline?: string;
   /** Airline name for display, e.g. "Volotea". */
   airlineName?: string;
+  /** Destination city and country for display; the code alone (MIL) says little. */
+  destinationName?: PlaceName;
   transfers?: number;
   bookingUrl?: string;
   /** Day the fare was found by an Aviasales user; cached fares can be a few days old. */
@@ -90,4 +92,12 @@ export interface Place {
   /** City of an airport; null for cities. */
   city: string | null;
   country: string | null;
+}
+
+/** Display names for an IATA city or airport code, in Spanish and English. */
+export interface PlaceName {
+  city: { es: string; en: string };
+  country: { es: string; en: string } | null;
+  /** English airport name when the code is an airport, e.g. "Palma de Mallorca Airport". */
+  airport: string | null;
 }
