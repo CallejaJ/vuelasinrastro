@@ -4,12 +4,20 @@ import type { FlightQuery, Offer, QuotaStatus, Verification } from "@/lib/domain
 import { reserveSerpApiSearch, savePriceSnapshots, serpApiUsage } from "@/lib/db/repositories";
 import { cheapestLiveFlight, remainingPlanSearches } from "@/lib/providers/serpapi";
 import { searchCachedPrices } from "@/lib/providers/travelpayouts";
+import { airlineNames } from "@/lib/providers/airlines";
 
 /** Searches cached fares (free, no effect on demand) and stores them in the price history. */
 export async function searchOffers(query: FlightQuery): Promise<Offer[]> {
   const offers = await searchCachedPrices(query);
   await savePriceSnapshots("travelpayouts", offers);
-  return offers.sort((a, b) => a.priceEur - b.priceEur);
+  const names = await airlineNames().catch((err) => {
+    // Names are cosmetic: show the codes if the reference data is unavailable.
+    console.error("[prices] Airline names unavailable:", err);
+    return new Map<string, string>();
+  });
+  return offers
+    .map((o) => (o.airline && names.has(o.airline) ? { ...o, airlineName: names.get(o.airline) } : o))
+    .sort((a, b) => a.priceEur - b.priceEur);
 }
 
 export async function quotaStatus(): Promise<QuotaStatus> {
