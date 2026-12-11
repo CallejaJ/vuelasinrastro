@@ -127,8 +127,8 @@ function ResultRow({ offer, onCreateRule }: { offer: Offer; onCreateRule: (o: Of
   return (
     <tr>
       <td className="price">{offer.priceEur} €</td>
-      <td className="nowrap">
-        {offer.origin} → {offer.destination}
+      <td>
+        <DestinationCell offer={offer} />
       </td>
       <td className="nowrap">
         {offer.departDate}
@@ -195,4 +195,29 @@ function VerificationNote({ result, cachedPrice }: { result: VerifyResult; cache
     case "error":
       return <ActionErrorAlert error={result} />;
   }
+}
+
+/** "Milán MIL" with the country below; the tooltip adds the airport when the code is one. */
+function DestinationCell({ offer }: { offer: Offer }) {
+  const { lang } = useLang();
+  const place = offer.destinationName;
+  if (!place) {
+    return (
+      <span className="nowrap">
+        {offer.origin} → {offer.destination}
+      </span>
+    );
+  }
+  const city = place.city[lang];
+  const country = place.country?.[lang];
+  const title = [place.airport ?? city, country].filter(Boolean).join(", ") + ` (${offer.destination})`;
+  return (
+    <span className="route-place" title={title}>
+      <span className="nowrap">
+        <span className="muted">{offer.origin} →</span> {city}
+        <span className="airline-code">{offer.destination}</span>
+      </span>
+      {country && <span className="seen">{country}</span>}
+    </span>
+  );
 }
