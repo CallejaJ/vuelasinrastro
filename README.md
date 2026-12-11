@@ -27,13 +27,14 @@ Fares come from two providers with different costs and freshness. **Travelpayout
 
 ## Alert Rules
 
-A rule describes a fare worth hearing about. A null destination means "anywhere" and a null month means the current and next month.
+A rule describes a fare worth hearing about. A null destination means "anywhere"; a rule watches either an exact day or a month, and with neither it watches the current and next month. Each rule keeps the last price the crawler saw and where it came from.
 
 | Field | Type | Meaning |
 |---|---|---|
 | **origin** | IATA code | Departure airport |
 | **destination** | IATA code or null | Arrival airport, or any destination |
 | **month** | `YYYY-MM` or null | Travel month, or the current and next month |
+| **depart_date** | `YYYY-MM-DD` or null | Exact travel day; replaces the month when set |
 | **max_price_eur** | Number | Price ceiling that triggers an alert |
 | **one_way** | Boolean | One-way or return fares |
 | **direct_only** | Boolean | Excludes fares with transfers |
@@ -55,10 +56,11 @@ A **GitHub Actions** workflow (`.github/workflows/crawl.yml`) runs every four ho
 
 | Step | Function | Purpose |
 |---|---|---|
-| **Collect queries** | `queriesForRule` | Expands every active rule into month queries |
+| **Collect queries** | `queriesForRule` | Expands every active rule into day or month queries |
 | **Fetch fares** | `searchOffers` | Reads Travelpayouts through the database cache |
 | **Filter candidates** | `offerMatchesRule`, `isWorthChecking` | Keeps matching offers that are new or cheaper |
 | **Verify best offer** | `verifyOffer` | Spends at most `SERPAPI_CRAWL_PER_RUN` searches per run |
+| **Live day check** | `needsLiveCheck`, `liveCheckDay` | When an exact-day rule has no cached fare, asks Google Flights once a day |
 | **Notify** | `sendTelegram` | Sends up to three offers per rule to the Telegram chat |
 
 ## System Architecture
