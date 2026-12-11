@@ -1,6 +1,6 @@
 # Vuela sin rastro
 
-<div align="center">
+<div align="left">
     <img src="https://img.shields.io/badge/Next.js-16.5-000000?style=for-the-badge&logo=nextdotjs" alt="Next.js" />
     <img src="https://img.shields.io/badge/React-19.3-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React" />
     <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
@@ -12,7 +12,7 @@
     <img src="https://img.shields.io/badge/Vercel-Hosting-000000?style=for-the-badge&logo=vercel" alt="Vercel" />
 </div>
 
-<p align="center">
+<p align="left">
     <i>Private dashboard and crawler that finds cheap European flights from cached fare data, so searching never touches airline sites from the browser or influences their prices.</i>
 </p>
 
