@@ -1,0 +1,168 @@
+"use client";
+
+import { useActionState, useState, useTransition } from "react";
+import { searchAction, verifyAction, type ActionError, type SearchState } from "@/app/actions";
+import type { Offer, Verification } from "@/lib/domain/types";
+import { useLang } from "@/lib/i18n";
+import ActionErrorAlert from "./ActionErrorAlert";
+import Field from "./Field";
+import type { RuleDraft } from "./RuleForm";
+
+export default function SearchPanel({ onCreateRule }: { onCreateRule: (draft: RuleDraft) => void }) {
+  const { t } = useLang();
+  const [state, action, pending] = useActionState<SearchState, FormData>(searchAction, { status: "idle" });
+
+  return (
+    <section className="panel">
+      <h2>{t("searchTitle")}</h2>
+      <p className="panel-sub">{t("searchSub")}</p>
+      <form action={action}>
+        <div className="field-row">
+          <Field label={t("origin")}>
+            <input type="text" name="origin" defaultValue="MAD" required maxLength={3} className="iata" />
+          </Field>
+          <Field label={t("destinationAny")}>
+            <input type="text" name="destination" maxLength={3} placeholder="BCN" className="iata" />
+          </Field>
+          <Field label={t("departure")}>
+            <input type="text" name="departure" required placeholder={t("departurePlaceholder")} />
+          </Field>
+        </div>
+        <div className="switch-row">
+          <label className="switch">
+            <input type="checkbox" name="oneWay" defaultChecked /> {t("oneWay")}
+          </label>
+          <label className="switch">
+            <input type="checkbox" name="directOnly" /> {t("directOnly")}
+          </label>
+        </div>
+        <div className="actions">
+          <button type="submit" className="primary" disabled={pending}>
+            <span className="btn-content">{pending ? t("searching") : t("search")}</span>
+          </button>
+          {state.status === "error" && <ActionErrorAlert error={state} />}
+        </div>
+      </form>
+
+      {state.status === "ok" && (
+        <Results
+          offers={state.offers}
+          onCreateRule={(o) =>
+            onCreateRule({
+              origin: o.origin,
+              destination: o.destination,
+              month: o.departDate.slice(0, 7),
+              maxPriceEur: Math.ceil(o.priceEur),
+              oneWay: state.oneWay,
+              directOnly: state.directOnly,
+            })
+          }
+        />
+      )}
+    </section>
+  );
+}
+
+function Results({ offers, onCreateRule }: { offers: Offer[]; onCreateRule: (o: Offer) => void }) {
+  const { t } = useLang();
+  if (offers.length === 0) return <p className="panel-sub results-empty">{t("noResults")}</p>;
+  return (
+    <div className="results">
+      <table className="results-table">
+        <thead>
+          <tr>
+            <th>{t("colPrice")}</th>
+            <th>{t("colRoute")}</th>
+            <th>{t("colDate")}</th>
+            <th>{t("colAirline")}</th>
+            <th>{t("colStops")}</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {offers.map((o) => (
+            <ResultRow key={`${o.destination}-${o.departDate}-${o.returnDate}-${o.priceEur}`} offer={o} onCreateRule={onCreateRule} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+type VerifyResult = Verification | ActionError;
+
+function ResultRow({ offer, onCreateRule }: { offer: Offer; onCreateRule: (o: Offer) => void }) {
+  const { t } = useLang();
+  const [verification, setVerification] = useState<VerifyResult | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const verify = () => startTransition(async () => setVerification(await verifyAction(offer)));
+
+  return (
+    <tr>
+      <td className="price">{offer.priceEur} €</td>
+      <td className="nowrap">
+        {offer.origin} → {offer.destination}
+      </td>
+      <td className="nowrap">
+        {offer.departDate}
+        {offer.returnDate && <span className="muted"> ↩ {offer.returnDate}</span>}
+      </td>
+      <td>{offer.airline ?? "—"}</td>
+      <td>{offer.transfers ?? "—"}</td>
+      <td>
+        <div className="row-actions">
+          {offer.bookingUrl && (
+            <a href={offer.bookingUrl} target="_blank" rel="noopener noreferrer">
+              Aviasales
+            </a>
+          )}
+          <button
+            type="button"
+            className="secondary compact"
+            onClick={verify}
+            disabled={pending || verification?.status === "verified"}
+          >
+            {pending ? t("verifying") : t("verifyPrice")}
+          </button>
+          <button type="button" className="secondary compact" onClick={() => onCreateRule(offer)}>
+            {t("createAlert")}
+          </button>
+        </div>
+        {verification && <VerificationNote result={verification} cachedPrice={offer.priceEur} />}
+      </td>
+    </tr>
+  );
+}
+
+function VerificationNote({ result, cachedPrice }: { result: VerifyResult; cachedPrice: number }) {
+  const { t } = useLang();
+  switch (result.status) {
+    case "verified": {
+      const diff = Math.round(result.priceEur - cachedPrice);
+      return (
+        <p className="verify-note">
+          {t("googlePrice")} <strong>{result.priceEur} €</strong>{" "}
+          <span className={diff > 0 ? "delta-up" : "delta-down"}>
+            ({diff > 0 ? "+" : ""}
+            {diff} €)
+          </span>
+          {result.url && (
+            <>
+              {" · "}
+              <a href={result.url} target="_blank" rel="noopener noreferrer">
+                {t("open")}
+              </a>
+            </>
+          )}
+        </p>
+      );
+    }
+    case "no_flights":
+      return <p className="verify-note muted">{t("noFlights")}</p>;
+    case "quota_exhausted":
+      return <p className="verify-note delta-up">{t("quotaBlocked", result.reason)}</p>;
+    case "error":
+      return <ActionErrorAlert error={result} />;
+  }
+}
