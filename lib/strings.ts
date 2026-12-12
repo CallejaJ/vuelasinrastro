@@ -45,7 +45,8 @@ export const en = {
   searching: "Searching…",
   noResults: "No cached fares for that search, nor in the next few months.",
   otherDates: (when: string) => `No cached fares for ${when}. These are the cheapest on nearby dates:`,
-  resultsFor: (when: string, oneWay: boolean) => `Results for ${when} · ${oneWay ? "one way" : "return"}`,
+  resultsFor: (when: string, oneWay: boolean, directOnly: boolean) =>
+    `Results for ${when} · ${oneWay ? "one way" : "return"}${directOnly ? " · direct only" : ""}`,
   loginTitle: (name: string) => `Sign in to ${name}`,
   loginSub: "Private dashboard. Sign in to search fares and manage your alerts.",
   loginUser: "User",
@@ -140,7 +141,8 @@ const es: { [K in Key]: (typeof en)[K] } = {
   searching: "Buscando…",
   noResults: "Sin precios en caché para esa búsqueda ni para los próximos meses.",
   otherDates: (when: string) => `No hay precios en caché para ${when}. Estos son los más baratos en fechas cercanas:`,
-  resultsFor: (when: string, oneWay: boolean) => `Resultados para ${when} · ${oneWay ? "solo ida" : "ida y vuelta"}`,
+  resultsFor: (when: string, oneWay: boolean, directOnly: boolean) =>
+    `Resultados para ${when} · ${oneWay ? "solo ida" : "ida y vuelta"}${directOnly ? " · solo directos" : ""}`,
   loginTitle: (name: string) => `Entra en ${name}`,
   loginSub: "Dashboard privado. Inicia sesión para buscar vuelos y gestionar tus alertas.",
   loginUser: "Usuario",

@@ -97,7 +97,7 @@ function Results({
 }) {
   const { t, lang } = useLang();
   const when = formatSearched(state.searched, lang);
-  const caption = <p className="panel-sub results-note">{t("resultsFor", when, state.oneWay)}</p>;
+  const caption = <p className="panel-sub results-note">{t("resultsFor", when, state.oneWay, state.directOnly)}</p>;
   if (state.offers.length === 0) {
     return (
       <div className="results">
