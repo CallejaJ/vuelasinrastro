@@ -97,7 +97,19 @@ function Results({
 }) {
   const { t, lang } = useLang();
   const when = formatSearched(state.searched, lang);
-  const caption = <p className="panel-sub results-note">{t("resultsFor", when, state.oneWay, state.directOnly)}</p>;
+  // The unpriced list sits under a long table: point to it from the top.
+  const jump = state.unpriced.length > 0 && (
+    <>
+      {" · "}
+      <a href="#unpriced">{t("unpricedJump", state.unpriced.length)}</a>
+    </>
+  );
+  const caption = (
+    <p className="panel-sub results-note">
+      {t("resultsFor", when, state.oneWay, state.directOnly)}
+      {jump}
+    </p>
+  );
   const unpriced = <UnpricedList state={state} />;
   if (state.offers.length === 0) {
     return (
@@ -110,7 +122,14 @@ function Results({
   }
   return (
     <div className="results">
-      {state.fromOtherDates ? <p className="panel-sub results-note">{t("otherDates", when)}</p> : caption}
+      {state.fromOtherDates ? (
+        <p className="panel-sub results-note">
+          {t("otherDates", when)}
+          {jump}
+        </p>
+      ) : (
+        caption
+      )}
       <table className="results-table">
         <thead>
           <tr>
@@ -140,7 +159,7 @@ function UnpricedList({ state }: { state: Extract<SearchState, { status: "ok" }>
   const { t } = useLang();
   if (state.unpriced.length === 0) return null;
   return (
-    <section className="unpriced">
+    <section className="unpriced" id="unpriced">
       <h3 className="unpriced-title">{t("unpricedTitle", state.unpriced.length)}</h3>
       <p className="panel-sub">{state.exactDay ? t("unpricedCheckHint") : t("unpricedPickDay")}</p>
       <ul className="unpriced-list">
