@@ -9,7 +9,8 @@ import {
   queriesForRule,
   queryKey,
 } from "@/lib/domain/rules";
-import type { AlertRule, FlightQuery, Offer, Verification } from "@/lib/domain/types";
+import type { AlertRule, FlightQuery, Offer, PlaceName, Verification } from "@/lib/domain/types";
+import { placeNames } from "@/lib/providers/placeNames";
 import { lastCheckedPrice, listRules, recordCheck, setRuleLastPrice, setRuleLiveCheckedOn } from "@/lib/db/repositories";
 import { formatAlert } from "@/lib/notify/alertMessage";
 import { sendTelegram } from "@/lib/notify/telegram";
@@ -121,7 +122,14 @@ async function liveCheckDay(rule: AlertRule, today: string, report: CrawlReport)
   if (verification.status !== "verified") return true;
 
   await setRuleLastPrice(rule.id, verification.priceEur, "serpapi");
-  const live: Offer = { ...probe, priceEur: verification.priceEur, airline: verification.airline, bookingUrl: verification.url };
+  const names = await placeNames().catch(() => new Map<string, PlaceName>());
+  const live: Offer = {
+    ...probe,
+    priceEur: verification.priceEur,
+    airline: verification.airline,
+    bookingUrl: verification.url,
+    destinationName: names.get(probe.destination),
+  };
   const worth = isWorthChecking(live.priceEur, await lastCheckedPrice(rule.id, live.destination, live.departDate));
   if (live.priceEur <= rule.maxPriceEur && worth) {
     await sendTelegram(formatAlert(rule, [live], verification, env().ALERT_LANG));

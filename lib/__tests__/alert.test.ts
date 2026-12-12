@@ -18,6 +18,18 @@ describe("formatAlert", () => {
     expect(text).toContain("precio sin verificar");
   });
 
+  it("shows city and airline names when they are known", () => {
+    const named: Offer = {
+      ...lis,
+      destination: "MIL",
+      airline: "FR",
+      airlineName: "Ryanair",
+      destinationName: { city: { es: "Milán", en: "Milan" }, country: null, airport: null },
+    };
+    expect(formatAlert(rule, [named], null, "es")).toContain("<b>35 €</b> MAD → Milán (MIL) · 2027-03-14 · Ryanair");
+    expect(formatAlert(rule, [named], null, "en")).toContain("MAD → Milan (MIL)");
+  });
+
   it("escapes URLs so Telegram HTML stays valid", () => {
     expect(formatAlert(rule, [lis], null, "en")).toContain('href="https://www.aviasales.com/x?a=1&amp;b=2"');
   });

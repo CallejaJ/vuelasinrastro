@@ -12,8 +12,12 @@ export function formatAlert(rule: AlertRule, offers: Offer[], verified: Verified
     const price = isVerified ? verified.priceEur : o.priceEur;
     const label = isVerified ? `✅ ${t.alertVerified}` : `⚠️ ${t.alertUnverified}`;
     const url = (isVerified && verified.url) || o.bookingUrl;
-    const route = `${o.origin} → ${o.destination} · ${o.departDate}${o.returnDate ? ` ↩ ${o.returnDate}` : ""}`;
-    lines.push(`<b>${price} €</b> ${escapeHtml(route)}${o.airline ? ` (${escapeHtml(o.airline)})` : ""}`);
+    // "Milán (MIL)" and "Ryanair" when the names are known; the bare codes otherwise.
+    const city = o.destinationName?.city[lang];
+    const destination = city ? `${city} (${o.destination})` : o.destination;
+    const airline = (isVerified && verified.airline) || o.airlineName || o.airline;
+    const route = `${o.origin} → ${destination} · ${o.departDate}${o.returnDate ? ` ↩ ${o.returnDate}` : ""}`;
+    lines.push(`<b>${price} €</b> ${escapeHtml(route)}${airline ? ` · ${escapeHtml(airline)}` : ""}`);
     lines.push(`${label}${url ? ` · <a href="${escapeHtml(url)}">${t.alertOpen}</a>` : ""}`);
     lines.push("");
   });
