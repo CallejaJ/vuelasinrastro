@@ -54,7 +54,8 @@ async function fetchPrices(query: FlightQuery): Promise<{ tickets: Ticket[]; exp
     direct: String(query.directOnly),
     currency: "eur",
     sorting: "price",
-    limit: "100",
+    // "Anywhere" searches return one row per destination; 1000 is the API maximum.
+    limit: "1000",
     page: "1",
   });
   if (query.destination) params.set("destination", query.destination);
