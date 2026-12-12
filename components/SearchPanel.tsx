@@ -9,7 +9,7 @@ import ActionErrorAlert from "./ActionErrorAlert";
 import AirportInput from "./AirportInput";
 import Field from "./Field";
 import HowItWorks from "./HowItWorks";
-import type { RuleDraft } from "./RuleForm";
+import { EMPTY_DRAFT, type RuleDraft } from "./RuleForm";
 
 export default function SearchPanel({ onCreateRule }: { onCreateRule: (draft: RuleDraft) => void }) {
   const { t } = useLang();
@@ -110,7 +110,7 @@ function Results({
       {jump}
     </p>
   );
-  const unpriced = <UnpricedList state={state} />;
+  const unpriced = <UnpricedList state={state} onCreateRule={onCreateRule} />;
   if (state.offers.length === 0) {
     return (
       <div className="results">
@@ -155,7 +155,13 @@ function Results({
  * Direct routes with no recent cached fare. With an exact day each one can be checked live
  * (one SerpApi search); with a month the user is told to pick a day first.
  */
-function UnpricedList({ state }: { state: Extract<SearchState, { status: "ok" }> }) {
+function UnpricedList({
+  state,
+  onCreateRule,
+}: {
+  state: Extract<SearchState, { status: "ok" }>;
+  onCreateRule: (o: Offer) => void;
+}) {
   const { t } = useLang();
   if (state.unpriced.length === 0) return null;
   return (
@@ -164,18 +170,45 @@ function UnpricedList({ state }: { state: Extract<SearchState, { status: "ok" }>
       <p className="panel-sub">{state.exactDay ? t("unpricedCheckHint") : t("unpricedPickDay")}</p>
       <ul className="unpriced-list">
         {state.unpriced.map((d) => (
-          <UnpricedItem key={d.code} destination={d} origin={state.origin} day={state.exactDay ? state.searched : null} />
+          <UnpricedItem
+            key={d.code}
+            destination={d}
+            origin={state.origin}
+            searched={state.searched}
+            exactDay={state.exactDay}
+            onCreateRule={onCreateRule}
+          />
         ))}
       </ul>
     </section>
   );
 }
 
-function UnpricedItem({ destination, origin, day }: { destination: UnpricedDestination; origin: string; day: string | null }) {
+function UnpricedItem({
+  destination,
+  origin,
+  searched,
+  exactDay,
+  onCreateRule,
+}: {
+  destination: UnpricedDestination;
+  origin: string;
+  searched: string;
+  exactDay: boolean;
+  onCreateRule: (o: Offer) => void;
+}) {
   const { t, lang } = useLang();
   const [result, setResult] = useState<VerifyResult | null>(null);
   const [pending, startTransition] = useTransition();
-  const check = () => startTransition(async () => setResult(await checkRouteAction(origin, destination.code, day!)));
+  const check = () => startTransition(async () => setResult(await checkRouteAction(origin, destination.code, searched)));
+  // The alert form takes an offer: the searched day (or month) and, once checked, the live price.
+  const createRule = () =>
+    onCreateRule({
+      origin,
+      destination: destination.code,
+      departDate: exactDay ? searched : `${searched}-01`,
+      priceEur: result?.status === "verified" ? result.priceEur : EMPTY_DRAFT.maxPriceEur,
+    });
   const city = destination.name?.city[lang] ?? destination.code;
   const country = destination.name?.country?.[lang];
 
@@ -186,11 +219,16 @@ function UnpricedItem({ destination, origin, day }: { destination: UnpricedDesti
         <span className="airline-code">{destination.code}</span>
         {country && <span className="seen">{country}</span>}
       </span>
-      {day && !result && (
-        <button type="button" className="secondary compact" onClick={check} disabled={pending}>
-          {pending ? t("verifying") : t("checkLive")}
+      <span className="row-actions">
+        {exactDay && !result && (
+          <button type="button" className="secondary compact" onClick={check} disabled={pending}>
+            {pending ? t("verifying") : t("checkLive")}
+          </button>
+        )}
+        <button type="button" className="secondary compact" onClick={createRule}>
+          {t("createAlert")}
         </button>
-      )}
+      </span>
       {result && <VerificationNote result={result} cachedPrice={null} />}
     </li>
   );
