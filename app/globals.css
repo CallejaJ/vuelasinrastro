@@ -697,6 +697,16 @@ label select {
   color: var(--muted);
 }
 
+/* Links inside result notes use the accent, readable in both themes. */
+.results-note a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.results-note a:hover {
+  text-decoration: underline;
+}
+
 /* Direct routes with no recent cached fare, under the results. */
 .unpriced {
   margin-top: 24px;
