@@ -52,7 +52,7 @@ export default function SearchPanel({ onCreateRule }: { onCreateRule: (draft: Ru
               <input type="checkbox" name="oneWay" defaultChecked /> {t("oneWay")}
             </label>
             <label className="switch">
-              <input type="checkbox" name="directOnly" /> {t("directOnly")}
+              <input type="checkbox" name="directOnly" defaultChecked /> {t("directOnly")}
             </label>
             <label className="switch">
               <input type="checkbox" checked={exactDay} onChange={(e) => setExactDay(e.target.checked)} /> {t("exactDay")}

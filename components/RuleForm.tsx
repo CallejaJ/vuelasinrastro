@@ -25,7 +25,7 @@ export const EMPTY_DRAFT: RuleDraft = {
   departDate: null,
   maxPriceEur: 40,
   oneWay: true,
-  directOnly: false,
+  directOnly: true,
 };
 
 /** Alert rule form. Changing its `key` from the parent refills it with another draft. */
