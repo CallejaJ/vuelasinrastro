@@ -4,6 +4,7 @@ import type { FlightQuery, Offer } from "@/lib/domain/types";
 import { queryKey } from "@/lib/domain/rules";
 import { readCache, writeCache } from "@/lib/db/repositories";
 import { seenOnFromLink } from "@/lib/domain/freshness";
+import { fetchWithRetry } from "@/lib/net/retry";
 
 /**
  * Travelpayouts Data API (Aviasales): fares other users found in the last 48 hours.
@@ -61,7 +62,7 @@ async function fetchPrices(query: FlightQuery): Promise<{ tickets: Ticket[]; exp
   else params.set("unique", "true");
   if (query.returnDate) params.set("return_at", query.returnDate);
 
-  const res = await fetch(`${ENDPOINT}?${params}`, {
+  const res = await fetchWithRetry("Travelpayouts prices", `${ENDPOINT}?${params}`, {
     headers: { "X-Access-Token": env().TRAVELPAYOUTS_TOKEN, "Accept-Encoding": "gzip" },
     cache: "no-store",
   });

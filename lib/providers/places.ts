@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Place } from "@/lib/domain/types";
+import { fetchWithRetry } from "@/lib/net/retry";
 
 /**
  * Travelpayouts places autocomplete: free and keyless. It only sees the typed city name,
@@ -48,7 +49,7 @@ export async function searchPlaces(term: string, locale: "es" | "en"): Promise<P
   url.searchParams.set("locale", locale);
   url.searchParams.append("types[]", "city");
   url.searchParams.append("types[]", "airport");
-  const res = await fetch(url, { next: { revalidate: 86400 } });
+  const res = await fetchWithRetry("Travelpayouts places", url, { next: { revalidate: 86400 } });
   if (!res.ok) throw new Error(`Places autocomplete answered ${res.status}`);
   return toPlaces(await res.json(), term);
 }

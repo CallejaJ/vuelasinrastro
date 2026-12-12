@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { env } from "@/lib/env";
 import type { IsoDate } from "@/lib/domain/types";
+import { fetchWithRetry } from "@/lib/net/retry";
 
 /**
  * SerpApi Google Flights: live price used to verify a candidate. Every call spends quota,
@@ -51,7 +52,8 @@ export async function cheapestLiveFlight(params: {
   });
   if (params.returnDate) qs.set("return_date", params.returnDate);
 
-  const res = await fetch(`${SEARCH_ENDPOINT}?${qs}`, { cache: "no-store" });
+  // Only one retry: a connection reset can happen after SerpApi has already charged the search.
+  const res = await fetchWithRetry("SerpApi search", `${SEARCH_ENDPOINT}?${qs}`, { cache: "no-store" }, { attempts: 2 });
   const body = searchSchema.parse(await res.json());
   // "No results" arrives as an error but is a valid answer: no flights that day.
   // SerpApi words it as "No results" or "hasn't returned any results".
@@ -75,7 +77,7 @@ export async function remainingPlanSearches(): Promise<number | null> {
   const key = env().SERPAPI_KEY;
   if (!key) return null;
   try {
-    const res = await fetch(`${ACCOUNT_ENDPOINT}?api_key=${encodeURIComponent(key)}`, { cache: "no-store" });
+    const res = await fetchWithRetry("SerpApi account", `${ACCOUNT_ENDPOINT}?api_key=${encodeURIComponent(key)}`, { cache: "no-store" });
     if (!res.ok) return null;
     const body = z.object({ plan_searches_left: z.number() }).parse(await res.json());
     return body.plan_searches_left;

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Iata, PlaceName } from "@/lib/domain/types";
+import { fetchWithRetry } from "@/lib/net/retry";
 
 /**
  * Travelpayouts reference data (free, keyless): "Milán, Italia" instead of "MIL", and the airports
@@ -93,7 +94,7 @@ async function reference(): Promise<Reference> {
   if (memo && Date.now() - memo.at < TTL_MS) return memo;
   const [cities, airports, countries] = await Promise.all(
     ["cities", "airports", "countries"].map(async (file) => {
-      const res = await fetch(`${BASE}/${file}.json`, { cache: "no-store" });
+      const res = await fetchWithRetry(`Travelpayouts ${file}`, `${BASE}/${file}.json`, { cache: "no-store" });
       if (!res.ok) throw new Error(`Place names (${file}) answered ${res.status}`);
       return res.json();
     }),

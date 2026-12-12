@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fetchWithRetry } from "@/lib/net/retry";
 
 /** Travelpayouts reference data: every airline with its IATA code. Free and keyless. */
 const ENDPOINT = "https://api.travelpayouts.com/data/en/airlines.json";
@@ -24,7 +25,7 @@ export function toAirlineNames(raw: unknown): Map<string, string> {
 
 export async function airlineNames(): Promise<Map<string, string>> {
   // About 1,200 rows that rarely change: cache them for a week.
-  const res = await fetch(ENDPOINT, { next: { revalidate: 7 * 86400 } });
+  const res = await fetchWithRetry("Travelpayouts airlines", ENDPOINT, { next: { revalidate: 7 * 86400 } });
   if (!res.ok) throw new Error(`Airlines data answered ${res.status}`);
   return toAirlineNames(await res.json());
 }
