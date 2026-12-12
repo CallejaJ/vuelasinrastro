@@ -44,6 +44,10 @@ export const en = {
   search: "Search",
   searching: "Searching…",
   noResults: "No cached fares for that search, nor in the next few months.",
+  unpricedTitle: (n: number) => `${n} more direct destinations without a recent price`,
+  unpricedCheckHint: "Nobody searched these lately. Some may be seasonal. Check one live on Google Flights (uses 1 SerpApi search).",
+  unpricedPickDay: "Nobody searched these lately and some may be seasonal. Switch on \"Exact day\" to check one live on Google Flights.",
+  checkLive: "Check live",
   otherDates: (when: string) => `No cached fares for ${when}. These are the cheapest on nearby dates:`,
   resultsFor: (when: string, oneWay: boolean, directOnly: boolean) =>
     `Results for ${when} · ${oneWay ? "one way" : "return"}${directOnly ? " · direct only" : ""}`,
@@ -140,6 +144,10 @@ const es: { [K in Key]: (typeof en)[K] } = {
   search: "Buscar",
   searching: "Buscando…",
   noResults: "Sin precios en caché para esa búsqueda ni para los próximos meses.",
+  unpricedTitle: (n: number) => `${n} destinos directos más sin precio reciente`,
+  unpricedCheckHint: "Nadie los ha buscado últimamente. Algunos pueden ser de temporada. Comprueba uno en vivo en Google Flights (gasta 1 búsqueda de SerpApi).",
+  unpricedPickDay: "Nadie los ha buscado últimamente y algunos pueden ser de temporada. Activa \"Día exacto\" para comprobar uno en vivo en Google Flights.",
+  checkLive: "Comprobar en vivo",
   otherDates: (when: string) => `No hay precios en caché para ${when}. Estos son los más baratos en fechas cercanas:`,
   resultsFor: (when: string, oneWay: boolean, directOnly: boolean) =>
     `Resultados para ${when} · ${oneWay ? "solo ida" : "ida y vuelta"}${directOnly ? " · solo directos" : ""}`,

@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { searchAction, verifyAction, type ActionError, type SearchState } from "@/app/actions";
+import { checkRouteAction, searchAction, verifyAction, type ActionError, type SearchState } from "@/app/actions";
 import { daysSince } from "@/lib/domain/freshness";
-import type { Offer, Verification } from "@/lib/domain/types";
+import type { Offer, UnpricedDestination, Verification } from "@/lib/domain/types";
 import { useLang } from "@/lib/i18n";
 import ActionErrorAlert from "./ActionErrorAlert";
 import AirportInput from "./AirportInput";
@@ -98,11 +98,13 @@ function Results({
   const { t, lang } = useLang();
   const when = formatSearched(state.searched, lang);
   const caption = <p className="panel-sub results-note">{t("resultsFor", when, state.oneWay, state.directOnly)}</p>;
+  const unpriced = <UnpricedList state={state} />;
   if (state.offers.length === 0) {
     return (
       <div className="results">
         {caption}
         <p className="panel-sub results-empty">{t("noResults")}</p>
+        {unpriced}
       </div>
     );
   }
@@ -125,7 +127,53 @@ function Results({
           ))}
         </tbody>
       </table>
+      {unpriced}
     </div>
+  );
+}
+
+/**
+ * Direct routes with no recent cached fare. With an exact day each one can be checked live
+ * (one SerpApi search); with a month the user is told to pick a day first.
+ */
+function UnpricedList({ state }: { state: Extract<SearchState, { status: "ok" }> }) {
+  const { t } = useLang();
+  if (state.unpriced.length === 0) return null;
+  return (
+    <section className="unpriced">
+      <h3 className="unpriced-title">{t("unpricedTitle", state.unpriced.length)}</h3>
+      <p className="panel-sub">{state.exactDay ? t("unpricedCheckHint") : t("unpricedPickDay")}</p>
+      <ul className="unpriced-list">
+        {state.unpriced.map((d) => (
+          <UnpricedItem key={d.code} destination={d} origin={state.origin} day={state.exactDay ? state.searched : null} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function UnpricedItem({ destination, origin, day }: { destination: UnpricedDestination; origin: string; day: string | null }) {
+  const { t, lang } = useLang();
+  const [result, setResult] = useState<VerifyResult | null>(null);
+  const [pending, startTransition] = useTransition();
+  const check = () => startTransition(async () => setResult(await checkRouteAction(origin, destination.code, day!)));
+  const city = destination.name?.city[lang] ?? destination.code;
+  const country = destination.name?.country?.[lang];
+
+  return (
+    <li className="unpriced-item">
+      <span className="unpriced-place">
+        {city}
+        <span className="airline-code">{destination.code}</span>
+        {country && <span className="seen">{country}</span>}
+      </span>
+      {day && !result && (
+        <button type="button" className="secondary compact" onClick={check} disabled={pending}>
+          {pending ? t("verifying") : t("checkLive")}
+        </button>
+      )}
+      {result && <VerificationNote result={result} cachedPrice={null} />}
+    </li>
   );
 }
 
@@ -198,18 +246,21 @@ function ResultRow({ offer, onCreateRule }: { offer: Offer; onCreateRule: (o: Of
   );
 }
 
-function VerificationNote({ result, cachedPrice }: { result: VerifyResult; cachedPrice: number }) {
+/** Live price result; without a cached price (unpriced routes) there is no difference to show. */
+function VerificationNote({ result, cachedPrice }: { result: VerifyResult; cachedPrice: number | null }) {
   const { t } = useLang();
   switch (result.status) {
     case "verified": {
-      const diff = Math.round(result.priceEur - cachedPrice);
+      const diff = cachedPrice === null ? null : Math.round(result.priceEur - cachedPrice);
       return (
         <p className="verify-note">
           {t("googlePrice")} <strong>{result.priceEur} €</strong>{" "}
-          <span className={diff > 0 ? "delta-up" : "delta-down"}>
-            ({diff > 0 ? "+" : ""}
-            {diff} €)
-          </span>
+          {diff !== null && (
+            <span className={diff > 0 ? "delta-up" : "delta-down"}>
+              ({diff > 0 ? "+" : ""}
+              {diff} €)
+            </span>
+          )}
           {result.url && (
             <>
               {" · "}

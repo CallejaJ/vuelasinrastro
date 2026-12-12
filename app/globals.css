@@ -697,6 +697,46 @@ label select {
   color: var(--muted);
 }
 
+/* Direct routes with no recent cached fare, under the results. */
+.unpriced {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.unpriced-title {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.unpriced-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.unpriced-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.unpriced-item .verify-note {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: left;
+}
+
 /* How it works: fills the search column until there are results. */
 .how-steps,
 .how-legend {
