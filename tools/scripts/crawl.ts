@@ -7,7 +7,10 @@ import { closeDb } from "@/lib/db/client";
 runCrawl()
   .then((report) => {
     console.log("Crawl finished:", report);
-    if (report.queries > 0 && report.failedQueries === report.queries) process.exitCode = 1;
+    // Fail the GitHub run only when nothing worked, so a single flaky source shows as a log line.
+    const allQueriesFailed = report.queries > 0 && report.failedQueries === report.queries;
+    const allRulesFailed = report.rules > 0 && report.failedRules === report.rules;
+    if (allQueriesFailed || allRulesFailed) process.exitCode = 1;
   })
   .catch((err) => {
     console.error(err);
