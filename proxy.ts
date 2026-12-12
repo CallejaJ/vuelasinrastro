@@ -12,7 +12,8 @@ export async function proxy(request: NextRequest) {
   }
 
   const { pathname } = request.nextUrl;
-  if (pathname.startsWith("/api/auth/")) return NextResponse.next();
+  // Login routes and the cron endpoint check their own credentials.
+  if (pathname.startsWith("/api/auth/") || pathname.startsWith("/api/cron/")) return NextResponse.next();
 
   const needsSession = pathname.startsWith("/api/") || request.headers.has("next-action");
   if (needsSession && !(await isAuthenticated(request.cookies.get(SESSION_COOKIE)?.value))) {
