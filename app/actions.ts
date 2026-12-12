@@ -2,8 +2,8 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { searchOffers, verifyOffer } from "@/lib/services/prices";
-import type { Offer, Verification } from "@/lib/domain/types";
+import { searchOffers, unpricedDirectDestinations, verifyOffer } from "@/lib/services/prices";
+import type { Offer, UnpricedDestination, Verification } from "@/lib/domain/types";
 import { fallbackMonths } from "@/lib/domain/months";
 import { createRule, deleteRule, setRuleActive } from "@/lib/db/repositories";
 
@@ -22,12 +22,15 @@ export type SearchState =
   | {
       status: "ok";
       offers: Offer[];
+      origin: string;
       /** The searched month (YYYY-MM) or day (YYYY-MM-DD). */
       searched: string;
       oneWay: boolean;
       directOnly: boolean;
       exactDay: boolean;
       fromOtherDates?: boolean;
+      /** "Anywhere" searches: direct destinations with no recent cached fare. */
+      unpriced: UnpricedDestination[];
     };
 
 const searchSchema = z.object({
@@ -44,18 +47,22 @@ export async function searchAction(_prev: SearchState, form: FormData): Promise<
   try {
     const query = parsed.data;
     const exactDay = query.departure.length === 10;
-    const base = { status: "ok" as const, searched: query.departure, oneWay: query.oneWay, directOnly: query.directOnly, exactDay };
+    const base = { status: "ok" as const, origin: query.origin, searched: query.departure, oneWay: query.oneWay, directOnly: query.directOnly, exactDay };
     // The provider can round a day to nearby dates: an exact-day search shows only that day.
-    const offers = (await searchOffers(query)).filter((o) => !exactDay || o.departDate === query.departure);
-    if (offers.length > 0) return { ...base, offers };
-    // Cached data is sparse on small routes: try the day's month, then the next months, and say so.
-    const months = [...(exactDay ? [query.departure.slice(0, 7)] : []), ...fallbackMonths(query.departure, new Date())];
-    const nearby: Offer[] = [];
-    for (const month of months) {
-      nearby.push(...(await searchOffers({ ...query, departure: month })));
+    let offers = (await searchOffers(query)).filter((o) => !exactDay || o.departDate === query.departure);
+    let fromOtherDates = false;
+    if (offers.length === 0) {
+      // Cached data is sparse on small routes: try the day's month, then the next months, and say so.
+      const months = [...(exactDay ? [query.departure.slice(0, 7)] : []), ...fallbackMonths(query.departure, new Date())];
+      const nearby: Offer[] = [];
+      for (const month of months) {
+        nearby.push(...(await searchOffers({ ...query, departure: month })));
+      }
+      offers = nearby.sort((x, y) => x.priceEur - y.priceEur);
+      fromOtherDates = offers.length > 0;
     }
-    nearby.sort((x, y) => x.priceEur - y.priceEur);
-    return { ...base, offers: nearby, fromOtherDates: nearby.length > 0 };
+    const unpriced = query.destination ? [] : await unpricedDirectDestinations(query.origin, offers);
+    return { ...base, offers, fromOtherDates, unpriced };
   } catch (err) {
     return providerError(err);
   }
@@ -74,6 +81,21 @@ export async function verifyAction(offer: Offer): Promise<Verification | ActionE
   if (!parsed.success) return invalid(parsed.error);
   try {
     return await verifyOffer(parsed.data, "manual");
+  } catch (err) {
+    return providerError(err);
+  } finally {
+    refresh(); // the remaining quota changed
+  }
+}
+
+const routeCheckSchema = z.object({ origin: iata, destination: iata, departDate: isoDate });
+
+/** Live price for a direct route that has no cached fare (one SerpApi search). */
+export async function checkRouteAction(origin: string, destination: string, departDate: string): Promise<Verification | ActionError> {
+  const parsed = routeCheckSchema.safeParse({ origin, destination, departDate });
+  if (!parsed.success) return invalid(parsed.error);
+  try {
+    return await verifyOffer({ ...parsed.data, priceEur: 0 }, "manual");
   } catch (err) {
     return providerError(err);
   } finally {

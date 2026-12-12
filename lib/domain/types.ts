@@ -101,3 +101,9 @@ export interface PlaceName {
   /** English airport name when the code is an airport, e.g. "Palma de Mallorca Airport". */
   airport: string | null;
 }
+
+/** A direct destination with no recent cached fare: it can still be checked live. */
+export interface UnpricedDestination {
+  code: Iata;
+  name?: PlaceName;
+}

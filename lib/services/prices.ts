@@ -1,11 +1,12 @@
 import { env } from "@/lib/env";
 import { canSpendSearch } from "@/lib/domain/quota";
-import type { FlightQuery, Offer, QuotaStatus, Verification } from "@/lib/domain/types";
+import type { FlightQuery, Iata, Offer, QuotaStatus, UnpricedDestination, Verification } from "@/lib/domain/types";
 import { reserveSerpApiSearch, savePriceSnapshots, serpApiUsage } from "@/lib/db/repositories";
 import { cheapestLiveFlight, remainingPlanSearches } from "@/lib/providers/serpapi";
 import { searchCachedPrices } from "@/lib/providers/travelpayouts";
 import { airlineNames } from "@/lib/providers/airlines";
 import { cityAirports, googleFlightsIds, placeNames } from "@/lib/providers/placeNames";
+import { directDestinationsFrom } from "@/lib/providers/routes";
 
 /** Searches cached fares (free, no effect on demand) and stores them in the price history. */
 export async function searchOffers(query: FlightQuery): Promise<Offer[]> {
@@ -19,6 +20,24 @@ export async function searchOffers(query: FlightQuery): Promise<Offer[]> {
       destinationName: places.get(o.destination),
     }))
     .sort((a, b) => a.priceEur - b.priceEur);
+}
+
+/**
+ * Direct destinations from an origin that the search did not price, so an "anywhere" search
+ * shows every route and not only those somebody searched lately. Best effort: empty on failure.
+ */
+export async function unpricedDirectDestinations(origin: Iata, priced: Offer[]): Promise<UnpricedDestination[]> {
+  try {
+    const seen = new Set(priced.map((o) => o.destination));
+    const [codes, names] = await Promise.all([directDestinationsFrom(origin), withFallback(placeNames(), "place")]);
+    return codes
+      .filter((code) => !seen.has(code))
+      .map((code) => ({ code, name: names.get(code) }))
+      .sort((a, b) => (a.name?.city.es ?? a.code).localeCompare(b.name?.city.es ?? b.code, "es"));
+  } catch (err) {
+    console.error("[prices] Direct routes unavailable:", err);
+    return [];
+  }
 }
 
 /** Names are cosmetic: if reference data is unavailable, results show the codes. */
