@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { safeEqual } from "@/lib/auth/session";
 import { runCrawl } from "@/lib/services/crawl";
 
@@ -17,7 +17,13 @@ export async function GET(request: NextRequest) {
     return new Response("Unauthorized", { status: 401 });
   }
 
-  const report = await runCrawl();
-  console.log("[cron] Crawl finished:", report);
-  return Response.json(report);
+  // Answer at once and crawl afterwards: pingers such as cron-job.org give up after 30 s.
+  after(async () => {
+    try {
+      console.log("[cron] Crawl finished:", await runCrawl());
+    } catch (err) {
+      console.error("[cron] Crawl failed:", err);
+    }
+  });
+  return Response.json({ started: true }, { status: 202 });
 }
