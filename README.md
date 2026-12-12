@@ -52,7 +52,7 @@ SerpApi searches are the only metered resource, so every search is reserved in t
 
 ## Crawler
 
-A **GitHub Actions** workflow (`.github/workflows/crawl.yml`) runs every four hours and calls `runCrawl` in `lib/services/crawl.ts`. Each distinct Travelpayouts query runs once per run, even when several rules share it, and an offer is only reconsidered when it is new or at least 5 % cheaper than the last check.
+`runCrawl` in `lib/services/crawl.ts` has three triggers, because GitHub skips scheduled runs on quiet repositories: a **GitHub Actions** workflow (`.github/workflows/crawl.yml`) every four hours, an external pinger calling the protected `/api/cron/crawl` endpoint on Vercel, and **Vercel Cron** once a day as a backstop. Provider requests retry with backoff, and each rule is evaluated on its own, so one failing source is logged and the run continues. Each distinct Travelpayouts query runs once per run, even when several rules share it, and an offer is only reconsidered when it is new or at least 5 % cheaper than the last check.
 
 | Step | Function | Purpose |
 |---|---|---|
@@ -73,7 +73,7 @@ A **GitHub Actions** workflow (`.github/workflows/crawl.yml`) runs every four ho
 | **Domain Logic (`lib/domain/`)** | Framework-free rule matching, query expansion and quota decisions. |
 | **Providers (`lib/providers/`)** | Travelpayouts and SerpApi HTTP clients. |
 | **Database (`lib/db/`)** | Neon Postgres for price history, provider cache, rules, checks and quota usage. |
-| **Crawler (`tools/scripts/crawl.ts`)** | Scheduled job that evaluates rules and sends alerts. |
+| **Crawler (`tools/scripts/crawl.ts`, `/api/cron/crawl`)** | Scheduled job that evaluates rules and sends alerts, from GitHub Actions or Vercel. |
 | **Notifier (`lib/notify/`)** | Formats HTML alerts and posts them through the Telegram Bot API. |
 
 ## Technology Stack
@@ -84,7 +84,7 @@ A **GitHub Actions** workflow (`.github/workflows/crawl.yml`) runs every four ho
 - **Authentication**: login form with an HMAC-signed, `httpOnly` session cookie checked in the Next.js proxy, with `noindex` metadata and `robots.ts`
 - **External Services**: Travelpayouts Data API, SerpApi Google Flights, Telegram Bot API
 - **Testing**: Jest 30 with `ts-jest`
-- **Deployment**: Vercel (dashboard), GitHub Actions (crawler and tests)
+- **Deployment**: Vercel (dashboard, cron endpoint), GitHub Actions (crawler and tests)
 
 ## Key Features
 
@@ -132,6 +132,9 @@ The dashboard is available in **Spanish** and **English**, switched from the hea
    TELEGRAM_BOT_TOKEN=your_bot_token
    TELEGRAM_CHAT_ID=your_chat_id
    ALERT_LANG=es
+
+   # Crawler endpoint
+   CRON_SECRET=a_long_random_string
 
    # Dashboard
    DASHBOARD_USER=your_user
